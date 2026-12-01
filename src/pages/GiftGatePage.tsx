@@ -69,19 +69,22 @@ export default function GiftGatePage({onWin}:{saved:Progress;onWin:(part:number,
     if(id!==runId.current)return
     const r=result(w);setOutcome(r);setFrame({...w.frame});setFrames([...trace.current]);results.push({passed:r.passed,score:r.score,seed,frame:{...w.frame},frames:[...trace.current],outcome:r})
     c.stop();controller.current=null;c=null
+    // Earned progress belongs to the completed simulation, not its animation.
+    if(part===1&&r.passed)onWin(1,r.score)
+    if(part===2&&results.length===seeds.length&&results.every(load=>load.passed))onWin(2,Math.min(...results.map(load=>load.score)))
     // The audit stays busy, but each load gets its own final parcel flight.
     // The scene resolves this at the selected speed (instantly for reduced motion).
     setFinishing(true)
     await new Promise<void>(resolve=>{flightDone.current=resolve})
     if(id!==runId.current)return
-    if(part===1){if(r.passed)onWin(1,r.score);setStatus(runFeedback(trace.current,r,part))}
+    if(part===1)setStatus(runFeedback(trace.current,r,part))
    }
    if(part===2){
     const passed=results.every(r=>r.passed),worst=Math.min(...results.map(r=>r.score))
     setAudit({results,passed,worst})
     const shown=passed?results.findIndex(r=>r.score===worst):results.findIndex(r=>!r.passed)
     showRun(results[shown],shown)
-    if(passed){onWin(2,worst);setStatus('Five loads sorted. Stiction Damper fitted to your sleigh.')}
+    if(passed)setStatus('Five loads sorted. Stiction Damper fitted to your sleigh.')
     else setStatus(`${results.filter(r=>r.passed).length}/5 loads sorted. ${runFeedback(results[shown].frames,results[shown].outcome,part)}`)
    }
   }catch(error){if(id===runId.current)setStatus(error instanceof Error?error.message:'Controller failed. Edit and run again.')}
