@@ -80,17 +80,22 @@ export default function GiftSorter({frame,frames,running,tolerance,part,preview,
    <path className="sorter-tray-hatch" d="M447 379H574V389H447Z" fill={`url(#${id}-hatch)`}/>
    <path className="sorter-reject-mark" d="m552 342 9 9m0-9-9 9"/>
    {angles.map((angle,i)=>{
-    const active=stage===i&&time<9,result=results[i],finished=time>=(i+1)*3+.8
-    return <g key={angle} className="sorter-chute" data-active={active||undefined} data-result={finished?(result.passed?'sorted':'missed'):undefined} transform={`translate(${pivot.x} ${pivot.y}) rotate(${-angle})`}>
+    const active=stage===i&&time<9
+    return <g key={angle} className="sorter-chute" data-active={active||undefined} transform={`translate(${pivot.x} ${pivot.y}) rotate(${-angle})`}>
      <path className="chute-bed" d={`M${mouth}-21H289V21H${mouth}Z`}/>
      <path className="chute-rails" d={`M${mouth}-24H292V24H${mouth}`}/>
      <path className="chute-lip" d={`M${mouth}-24V24`}/>
      <path className="chute-arrow" d="m236-7 8 7-8 7"/>
      <g className="chute-symbol" transform={`translate(272 0) rotate(${angle})`}><Mark index={i}/></g>
-     {finished&&<g className="chute-verdict" transform={`translate(236 -39) rotate(${angle})`}>{result.passed?<path d="m-7 0 5 5 10-11"/>:<path d="m-5-5 10 10m0-10-10 10"/>}</g>}
     </g>
    })}
-   {[[548,174],[294,42],[482,88]].map(([x,y],i)=><text key={i} className="chute-angle" x={x} y={y} dy=".35em" textAnchor="middle">{angles[i]}°</text>)}
+   {[[548,174],[294,42],[482,88]].map(([x,y],i)=>{
+    const finished=time>=(i+1)*3+.8,result=results[i]
+    return <g key={i} className="chute-label" data-active={stage===i&&time<9||undefined} data-result={finished?(result.passed?'sorted':'missed'):undefined} transform={`translate(${x} ${y})`}>
+     <text className="chute-angle" dy=".35em" textAnchor="middle">{angles[i]}°</text>
+     {finished&&<g className="chute-verdict" transform="translate(34 0)">{result.passed?<path d="m-7 0 5 5 10-11"/>:<path d="m-5-5 10 10m0-10-10 10"/>}</g>}
+    </g>
+   })}
    {/* The dashed, matching outline is where the physical flap needs to land. */}
    <g className="sorter-aim" transform={`translate(${pivot.x} ${pivot.y}) rotate(${-angles[stage]})`}>
     <rect x="20" y="-11" width={armLength-8} height="22" rx="3"/>

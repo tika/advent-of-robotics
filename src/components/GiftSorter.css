@@ -16,9 +16,9 @@
 .chute-angle{fill:var(--sorter-metal);font:500 19px var(--font-sans)}
 .sorter-chute[data-active] .chute-bed{fill:color-mix(in srgb,var(--sorter-guide) 18%,var(--sorter-track))}
 .sorter-chute[data-active] .chute-rails,.sorter-chute[data-active] .chute-lip{stroke:var(--sorter-guide)}
-.sorter-chute[data-active] .chute-symbol,.sorter-chute[data-active] .chute-angle{fill:var(--sorter-guide)}
+.sorter-chute[data-active] .chute-symbol,.chute-label[data-active] .chute-angle{fill:var(--sorter-guide)}
 .chute-verdict{fill:none;stroke:var(--sorter-guide);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-.sorter-chute[data-result=missed] .chute-verdict{stroke:var(--sorter-error)}
+.chute-label[data-result=missed] .chute-verdict{stroke:var(--sorter-error)}
 .sorter-aim{stroke:var(--sorter-guide);stroke-dasharray:4 5;stroke-width:1.5;fill:color-mix(in srgb,var(--sorter-guide) 5%,transparent)}
 .sorter-aim path{fill:none;stroke-dasharray:none}
 .sorter-stop rect{fill:var(--sorter-track);stroke:var(--sorter-metal);stroke-width:1.5}
