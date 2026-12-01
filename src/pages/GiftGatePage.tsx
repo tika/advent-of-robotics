@@ -17,7 +17,8 @@ def step(obs, dt):
     return 4.0 * error
 `
 type RunResult=ReturnType<typeof result>
-type Audit={results:{passed:boolean;score:number}[];passed:boolean;worst:number}
+type AuditRun={passed:boolean;score:number;seed:number;frame:Frame;frames:Frame[];outcome:RunResult}
+type Audit={results:AuditRun[];passed:boolean;worst:number}
 const hints=[
  'Faster arrival, bigger overshoot? Think about braking before the target.',
  'Position tells you where to go. Velocity tells you when to brake.',
@@ -29,6 +30,7 @@ export default function GiftGatePage({saved,onWin}:{saved:Progress;onWin:(part:n
  const [frame,setFrame]=useState(createWorld().frame),[frames,setFrames]=useState<Frame[]>([])
  const [status,setStatus]=useState('Run the starter. Watch the first turn.'),[busy,setBusy]=useState(false),[outcome,setOutcome]=useState<RunResult|null>(null)
  const [hint,setHint]=useState(0),[speed,setSpeed]=useState(4),[audit,setAudit]=useState<Audit|null>(null),[edited,setEdited]=useState(false)
+ const [shownLoad,setShownLoad]=useState(1),[shownSeed,setShownSeed]=useState(1)
  const controller=useRef<Controller|null>(null),runId=useRef(0),speedRef=useRef(4),trace=useRef<Frame[]>([])
  useEffect(()=>()=>{runId.current++;controller.current?.stop()},[])
  useEffect(()=>{try{localStorage.setItem('aor-code-v1',code)}catch{/* Storage is optional. */}},[code])
@@ -39,16 +41,17 @@ export default function GiftGatePage({saved,onWin}:{saved:Progress;onWin:(part:n
   setPart(next);setOutcome(null);setAudit(null);setFrames([]);trace.current=[];setFrame(createWorld(next).frame);setEdited(false)
   setStatus(next===1?'Run the starter. Watch the first turn.':'Same gate. Heavier parcel. Your controller faces five unknown loads.')
  }
+ function showRun(r:AuditRun,index:number){setShownLoad(index+1);setShownSeed(r.seed);setFrame(r.frame);setFrames(r.frames);trace.current=r.frames;setOutcome(r.outcome)}
  async function run(){
   if(busy)return
   const id=++runId.current,seeds=part===2?validationSeeds():[1]
   setBusy(true);setOutcome(null);setAudit(null);setEdited(false)
   const results:Audit['results']=[]
-  let c:Controller|null=null,feedback=''
+  let c:Controller|null=null
   try{
    for(const seed of seeds){
     if(id!==runId.current)return
-    setOutcome(null);setFrames([]);trace.current=[];setFrame(createWorld(part,seed).frame)
+    setOutcome(null);setFrames([]);trace.current=[];setFrame(createWorld(part,seed).frame);setShownLoad(results.length+1);setShownSeed(seed)
     setStatus(part===2?`Starting load ${results.length+1}/5…`:'Starting Python…')
     c=new Controller();controller.current=c;await c.start(code)
     if(id!==runId.current)return
@@ -63,15 +66,17 @@ export default function GiftGatePage({saved,onWin}:{saved:Progress;onWin:(part:n
      }
     }
     if(id!==runId.current)return
-    const r=result(w);setOutcome(r);setFrame({...w.frame});setFrames([...trace.current]);results.push({passed:r.passed,score:r.score});if(!r.passed)feedback=runFeedback(trace.current,r,part)
+    const r=result(w);setOutcome(r);setFrame({...w.frame});setFrames([...trace.current]);results.push({passed:r.passed,score:r.score,seed,frame:{...w.frame},frames:[...trace.current],outcome:r})
     c.stop();controller.current=null;c=null
     if(part===1){if(r.passed)onWin(1,r.score);setStatus(runFeedback(trace.current,r,part))}
    }
    if(part===2){
     const passed=results.every(r=>r.passed),worst=Math.min(...results.map(r=>r.score))
     setAudit({results,passed,worst})
+    const shown=passed?results.findIndex(r=>r.score===worst):results.findIndex(r=>!r.passed)
+    showRun(results[shown],shown)
     if(passed){onWin(2,worst);setStatus('Five loads sorted. Stiction Damper fitted to your sleigh.')}
-    else setStatus(`${results.filter(r=>r.passed).length}/5 loads sorted. ${feedback}`)
+    else setStatus(`${results.filter(r=>r.passed).length}/5 loads sorted. ${runFeedback(results[shown].frames,results[shown].outcome,part)}`)
    }
   }catch(error){if(id===runId.current)setStatus(error instanceof Error?error.message:'Controller failed. Edit and run again.')}
   finally{c?.stop();if(id===runId.current){controller.current=null;setBusy(false)}}
@@ -80,7 +85,7 @@ export default function GiftGatePage({saved,onWin}:{saved:Progress;onWin:(part:n
  const reward=part===1?'Hinge Servo':'Stiction Damper'
  const intern=baseline(part)
  return <main className="play-page">
-  <div className="play-heading"><div><a className="back-link" href="#">← Calendar</a><h1>01 <span>/</span> The Gift-Chute Gate</h1></div><div className="part-switch" aria-label="Challenge part"><Button variant="tab" selected={part===1} disabled={busy} onClick={()=>changePart(1)}>1 · Clean world</Button><Button variant="tab" selected={part===2} disabled={busy} onClick={()=>changePart(2)}>2 · Heavy parcel</Button></div></div>
+  <div className="play-heading"><div><a className="back-link" href="#">← Calendar</a><h1>01 <span>/</span> The Gift-Chute Gate</h1></div><div className="part-switch" role="group" aria-label="Challenge part"><Button variant="tab" selected={part===1} disabled={busy} onClick={()=>changePart(1)}>1 · Clean world</Button><Button variant="tab" selected={part===2} disabled={busy} onClick={()=>changePart(2)}>2 · Heavy parcel</Button></div></div>
   <div className="lab-grid">
    <section className="simulation-panel" aria-label="Task and robot simulation">
     <div className="task-copy"><div className="task-title"><h2>Sort three deliveries.</h2><span className="reward-label">{saved.parts.includes(part)?'✓ Fitted':'Earn'} · {reward}</span></div>
@@ -101,7 +106,7 @@ export default function GiftGatePage({saved,onWin}:{saved:Progress;onWin:(part:n
    </section>
   </div>
   <div className={`run-console ${passed?'console-success':''}`} role="status" aria-live="polite"><span>{edited&&outcome?'Previous run · ':''}{status}</span>{part===1&&passed&&!busy&&<Button variant="primary" onClick={()=>changePart(2)}>Fit the damper →</Button>}</div>
-  {audit&&<div className="audit-results" aria-label="Five-load results">{audit.results.map((r,i)=><span key={i}>Load {i+1} <strong className={r.passed?'mint':'danger'}>{r.passed?`${r.score} pts`:'retry'}</strong></span>)}<strong>Worst {audit.worst} pts</strong></div>}
-  {outcome&&<details className="score-breakdown"><summary>{edited?'Previous run · ':''}{outcome.score} pts · {outcome.hits} stop {outcome.hits===1?'hit':'hits'} · Score breakdown</summary><dl><div><dt>Settling</dt><dd>{outcome.settled.map(t=>t>=3?'miss':t.toFixed(2)+'s').join(' / ')}</dd></div><div><dt>Effort</dt><dd>{outcome.effort.toFixed(1)} N²m²s</dd></div><div><dt>Chatter</dt><dd>{outcome.chatter.toFixed(1)} N·m</dd></div><div><dt>Intern Bot</dt><dd>{intern.score} pts · {intern.passed?'pass':'fail'}</dd></div></dl><p>1000 − 90 × settling seconds − 3 × effort − 0.12 × chatter − 100 × hits. Part 2 records the worst of five passing loads.</p></details>}
+  {audit&&<div className="audit-results" aria-label="Five-load results">{audit.results.map((r,i)=><Button key={i} variant="tab" selected={shownLoad===i+1} onClick={()=>showRun(r,i)}>Load {i+1} · {r.passed?`${r.score} pts`:'retry'}</Button>)}<strong>Worst {audit.worst} pts</strong></div>}
+  {outcome&&<details className="score-breakdown"><summary>{edited?'Previous run · ':''}{part===2?`Load ${shownLoad} · `:''}{outcome.score} pts · {outcome.hits} stop {outcome.hits===1?'hit':'hits'} · Score breakdown</summary><dl><div><dt>Settling</dt><dd>{outcome.settled.map(t=>t>=3?'miss':t.toFixed(2)+'s').join(' / ')}</dd></div><div><dt>Effort</dt><dd>{outcome.effort.toFixed(1)} N²m²s</dd></div><div><dt>Chatter</dt><dd>{outcome.chatter.toFixed(1)} N·m</dd></div><div><dt>Intern Bot</dt><dd>{intern.score} pts · {intern.passed?'pass':'fail'}</dd></div></dl><p>1000 − 90 × settling seconds − 3 × effort − 0.12 × chatter − 100 × hits. Part 2 records the worst of five passing loads.</p></details>}
  </main>
 }
