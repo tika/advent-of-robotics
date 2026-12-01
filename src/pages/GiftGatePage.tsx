@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react'
+import {useCallback,useEffect,useRef,useState} from 'react'
 import {Controller} from '../controller'
 import {advance,baseline,createWorld,DT,observation,result,type Frame} from '../physics'
 import type {Progress} from '../lib/progress'
@@ -29,12 +29,14 @@ export default function GiftGatePage({onWin}:{saved:Progress;onWin:(part:number,
  const [frame,setFrame]=useState(createWorld().frame),[frames,setFrames]=useState<Frame[]>([])
  const [status,setStatus]=useState('The starter keeps swinging past the chutes. Edit the controller, then run it.'),[busy,setBusy]=useState(false),[outcome,setOutcome]=useState<RunResult|null>(null)
  const [hint,setHint]=useState(0),[speed,setSpeed]=useState(1),[audit,setAudit]=useState<Audit|null>(null),[edited,setEdited]=useState(false),[preview,setPreview]=useState(true)
- const [shownLoad,setShownLoad]=useState(1),[shownSeed,setShownSeed]=useState(1)
+ const [shownLoad,setShownLoad]=useState(1),[shownSeed,setShownSeed]=useState(1),[finishing,setFinishing]=useState(false)
  const controller=useRef<Controller|null>(null),runId=useRef(0),speedRef=useRef(1),trace=useRef<Frame[]>([])
- useEffect(()=>()=>{runId.current++;controller.current?.stop()},[])
+ const flightDone=useRef<(()=>void)|null>(null)
+ const completeFlight=useCallback(()=>{flightDone.current?.();flightDone.current=null},[])
+ useEffect(()=>()=>{runId.current++;controller.current?.stop();flightDone.current?.()},[])
  useEffect(()=>{try{localStorage.setItem('aor-code-v1',code)}catch{/* Storage is optional. */}},[code])
  useEffect(()=>{speedRef.current=speed},[speed])
- function stop(){runId.current++;controller.current?.stop();controller.current=null;setBusy(false);setStatus('Stopped. Edit and run again.')}
+ function stop(){runId.current++;controller.current?.stop();controller.current=null;completeFlight();setFinishing(false);setBusy(false);setStatus('Stopped. Edit and run again.')}
  function changePart(next:number){
   if(busy)return
   setPart(next);setOutcome(null);setAudit(null);setFrames([]);trace.current=[];setFrame(createWorld(next).frame);setEdited(false);setPreview(true)
@@ -44,13 +46,13 @@ export default function GiftGatePage({onWin}:{saved:Progress;onWin:(part:number,
  async function run(){
   if(busy)return
   const id=++runId.current,seeds=part===2?validationSeeds():[1]
-  setBusy(true);setOutcome(null);setAudit(null);setEdited(false);setPreview(false)
+  setBusy(true);setFinishing(false);setOutcome(null);setAudit(null);setEdited(false);setPreview(false)
   const results:Audit['results']=[]
   let c:Controller|null=null
   try{
    for(const seed of seeds){
     if(id!==runId.current)return
-    setOutcome(null);setFrames([]);trace.current=[];setFrame(createWorld(part,seed).frame);setShownLoad(results.length+1);setShownSeed(seed)
+    setFinishing(false);setOutcome(null);setFrames([]);trace.current=[];setFrame(createWorld(part,seed).frame);setShownLoad(results.length+1);setShownSeed(seed)
     setStatus(part===2?`Starting load ${results.length+1}/5…`:'Starting Python…')
     c=new Controller();controller.current=c;await c.start(code)
     if(id!==runId.current)return
@@ -67,6 +69,11 @@ export default function GiftGatePage({onWin}:{saved:Progress;onWin:(part:number,
     if(id!==runId.current)return
     const r=result(w);setOutcome(r);setFrame({...w.frame});setFrames([...trace.current]);results.push({passed:r.passed,score:r.score,seed,frame:{...w.frame},frames:[...trace.current],outcome:r})
     c.stop();controller.current=null;c=null
+    // The audit stays busy, but each load gets its own final parcel flight.
+    // The scene resolves this at the selected speed (instantly for reduced motion).
+    setFinishing(true)
+    await new Promise<void>(resolve=>{flightDone.current=resolve})
+    if(id!==runId.current)return
     if(part===1){if(r.passed)onWin(1,r.score);setStatus(runFeedback(trace.current,r,part))}
    }
    if(part===2){
@@ -78,7 +85,7 @@ export default function GiftGatePage({onWin}:{saved:Progress;onWin:(part:number,
     else setStatus(`${results.filter(r=>r.passed).length}/5 loads sorted. ${runFeedback(results[shown].frames,results[shown].outcome,part)}`)
    }
   }catch(error){if(id===runId.current)setStatus(error instanceof Error?error.message:'Controller failed. Edit and run again.')}
-  finally{c?.stop();if(id===runId.current){controller.current=null;setBusy(false)}}
+  finally{c?.stop();if(id===runId.current){controller.current=null;setFinishing(false);setBusy(false)}}
  }
  const passed=part===2?audit?.passed:outcome?.passed
  const intern=baseline(part,shownSeed)
@@ -91,7 +98,7 @@ export default function GiftGatePage({onWin}:{saved:Progress;onWin:(part:number,
      <p className="task-rules">Aim in <strong>1.5s</strong> · Hold <strong>±{part===1?'1':'0.25'}°</strong> until the next delivery · No stop hits</p>
      {part===2&&<p className="load-note">Five unknown loads. One controller.</p>}
     </div>
-    <GiftSorter frame={frame} frames={frames} running={busy} tolerance={part===1?1:.25} part={part} preview={preview} speed={speed} onSpeedChange={setSpeed}/>
+    <GiftSorter frame={frame} frames={frames} running={busy&&!finishing} tolerance={part===1?1:.25} part={part} preview={preview} speed={speed} onSpeedChange={setSpeed} onFlightComplete={completeFlight}/>
     {!preview&&<details className="sensor-details"><summary>Sensors</summary><dl><div><dt>Angle</dt><dd>{(frame.q*180/Math.PI).toFixed(1)}°</dd></div><div><dt>Torque</dt><dd>{frame.torque.toFixed(2)} N·m</dd></div><div><dt>Stop hits</dt><dd>{frame.hits}</dd></div></dl></details>}
     <div className="help-row"><Button variant="text" disabled={busy} onClick={()=>setHint(h=>h%4+1)}>Hint {hint||''}</Button><details><summary>Physics & reading</summary><div className="physics-note"><Equation tex={String.raw`I\ddot{\theta}=\tau-b\dot{\theta}-\tau_{\mathrm{load}}-\tau_{\mathrm{friction}}`} words="Motor torque accelerates the hinge. Damping, gravity and friction resist it." origin="Newton’s second law for rotation: torque equals inertia times angular acceleration." reference="Modern Robotics · rigid-body dynamics" href="https://modernrobotics.northwestern.edu/nu-gm-book-resource/8-2-dynamics-of-a-single-rigid-body-part-1-of-2/"/><p>Targets change every 3s. Python receives sensors only. Globals persist per load. Restricted Python: no imports or I/O.</p><a className="source-link" href="https://ctms.engin.umich.edu/CTMS/index.php?example=Introduction&section=ControlPID" target="_blank" rel="noreferrer">Michigan · PID control ↗</a></div></details></div>
     {hint>0&&<p className="hint-copy">{hints[hint-1]}</p>}

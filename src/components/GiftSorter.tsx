@@ -24,8 +24,8 @@ function Present({x,y,angle=0,index,failed=false}:{x:number;y:number;angle?:numb
  </g>
 }
 
-export default function GiftSorter({frame,frames,running,tolerance,part,preview,speed,onSpeedChange}:{
- frame:Frame;frames:Frame[];running:boolean;tolerance:number;part:number;preview:boolean;speed:number;onSpeedChange:(speed:number)=>void
+export default function GiftSorter({frame,frames,running,tolerance,part,preview,speed,onSpeedChange,onFlightComplete}:{
+ frame:Frame;frames:Frame[];running:boolean;tolerance:number;part:number;preview:boolean;speed:number;onSpeedChange:(speed:number)=>void;onFlightComplete:()=>void
 }){
  const id=useId(),demo=useMemo(()=>starterPreview(part),[part])
  const [clock,setClock]=useState({key:'',time:0}),[replay,setReplay]=useState(0)
@@ -51,6 +51,8 @@ export default function GiftSorter({frame,frames,running,tolerance,part,preview,
   return()=>cancelAnimationFrame(request)
  },[duration,playbackKey,reducedMotion])
  const elapsed=reducedMotion?duration:clock.key===playbackKey?clock.time:0
+ const flightFinished=phase==='outro'&&elapsed>=duration
+ useEffect(()=>{if(flightFinished)onFlightComplete()},[flightFinished,onFlightComplete])
  const time=preview?elapsed:frame.t+(phase==='outro'?elapsed:0)
  const shown=preview?demo[Math.max(0,Math.min(demo.length-1,Math.floor(time*120)))]:frame
  const history=preview?demo:frames
@@ -59,7 +61,8 @@ export default function GiftSorter({frame,frames,running,tolerance,part,preview,
  const sorted=results.filter(r=>r.complete&&r.passed).length
  const end=along(shown.q,armLength)
  const misses=results.filter((r,i)=>r.complete&&!r.passed&&time>=(i+1)*3+.8).length
- const description=done?`${sorted} of 3 presents sorted. ${3-sorted} missed.`:`Present ${stage+1} of 3. Gate at ${Math.round(shown.q*180/Math.PI)} degrees, aiming for the ${angles[stage]} degree chute.`
+ const verdicts=results.map((r,i)=>`${angles[i]} degrees: ${r.passed?'sorted':'missed'}`).join('. ')
+ const description=done?`${sorted} of 3 presents sorted. ${verdicts}.`:`Present ${stage+1} of 3. Gate at ${Math.round(shown.q*180/Math.PI)} degrees, aiming for the ${angles[stage]} degree chute.`
  return <figure className="gift-sorter">
   <svg className="sorter-scene" viewBox="0 0 600 414" role="img" aria-labelledby={`${id}-title ${id}-description`}>
    <title id={`${id}-title`}>{preview?'Broken starter demonstration':'Gift sorter'}</title>
@@ -124,7 +127,7 @@ export default function GiftSorter({frame,frames,running,tolerance,part,preview,
    {misses>0&&<path className="sorter-failure" d="m500 351 8 8m0-8-8 8"/>}
   </svg>
   <figcaption className="sorter-toolbar">
-   <div className="sorter-caption"><span>{preview?'Starter preview':running?`Delivery ${stage+1} of 3`:frames.length?time>=9?`${sorted} of 3 sorted`:'Paused':'Ready'}</span>{preview&&<Button variant="text" aria-label="Replay broken starter demonstration" onClick={()=>setReplay(n=>n+1)}>↺ Replay</Button>}</div>
+   <div className="sorter-caption"><span>{preview?'Starter preview':running?`Delivery ${stage+1} of 3`:frames.length?time>=9?`${sorted} of 3 sorted`:'Paused':'Ready'}</span>{preview&&!reducedMotion&&<Button variant="text" aria-label="Replay broken starter demonstration" onClick={()=>setReplay(n=>n+1)}>↺ Replay</Button>}</div>
    <label>Playback <Select variant="quiet" aria-label="Playback speed" value={speed} onChange={e=>onSpeedChange(Number(e.target.value))}><option value={1}>1×</option><option value={4}>4×</option></Select></label>
   </figcaption>
   <p className="sorter-accessible-status" role="status">{done?description:''}</p>
