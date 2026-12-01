@@ -14,7 +14,7 @@ export default function App(){
  const [saved,setSaved]=useState<Progress>(readSaved)
  const [about,setAbout]=useState(false)
  const play=()=>{location.hash='day/1'}
- const closeDossier=()=>{location.hash=''}
+ const closeDossier=()=>{history.replaceState(null,'',location.pathname+location.search+'#');setRoute('')}
  const match=route.match(/^#door\/(\d+)$/)
  const dossier:Day|undefined=match?days.find(d=>d.n===Number(match[1])):undefined
  const isPlay=route==='#day/1'
