@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { dirname, join, normalize } from 'node:path'
+import { dirname, join, normalize, sep } from 'node:path'
 const files=[]
-function walk(dir){for(const name of readdirSync(dir)){const file=join(dir,name);if(statSync(file).isDirectory())walk(file);else if(/\.(css|tsx?|jsx?)$/.test(file))files.push(file)}}
+function walk(dir){for(const name of readdirSync(dir)){const file=join(dir,name);if(statSync(file).isDirectory())walk(file);else if(/\.(css|tsx?|jsx?)$/.test(file))files.push(file.split(sep).join('/'))}}
 walk('src')
 const errors=[]
 for(const file of files){
@@ -10,7 +10,7 @@ for(const file of files){
  if(/\.tsx$/.test(file)&&!file.includes('/primitives/')&&/<(?:button|select|textarea|input)\b/.test(source))errors.push(file+': use a design-system control')
  if(file.includes('/design-system/')){
   for(const match of source.matchAll(/from\s+['"]([^'"]+)['"]/g)){
-   const dependency=match[1].startsWith('.')?normalize(join(dirname(file),match[1])):match[1]
+   const dependency=match[1].startsWith('.')?normalize(join(dirname(file),match[1])).split(sep).join('/'):match[1]
    if(match[1].startsWith('.')&&!dependency.startsWith('src/design-system/'))errors.push(file+': upward import '+match[1])
    if(file.includes('/primitives/')&&dependency.includes('/molecules/'))errors.push(file+': primitive imports molecule')
   }
