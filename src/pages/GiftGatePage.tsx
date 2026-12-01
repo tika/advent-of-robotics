@@ -10,6 +10,7 @@ import Select from '../design-system/primitives/Select'
 import CodeEditor from '../design-system/primitives/CodeEditor'
 import Equation from '../design-system/molecules/Equation'
 import ElfBuddy from '../design-system/molecules/ElfBuddy'
+import day from '../curriculum/doors/day-01'
 import {STARTER} from '../../shared/progress.mjs'
 type RunResult=ReturnType<typeof result>
 type AuditRun={passed:boolean;score:number;seed:number;frame:Frame;frames:Frame[];outcome:RunResult}
@@ -17,7 +18,7 @@ type Audit={results:AuditRun[];passed:boolean;worst:number}
 export default function GiftGatePage({saved,onWin,onCodeChange}:{saved:Progress;onWin:(part:number,score:number)=>void;onCodeChange:(code:string)=>void}){
  const [part,setPart]=useState(1),code=saved.code,setCode=onCodeChange
  const [frame,setFrame]=useState(createWorld().frame),[frames,setFrames]=useState<Frame[]>([])
- const [status,setStatus]=useState('Run the starter. Watch the first turn.'),[busy,setBusy]=useState(false),[outcome,setOutcome]=useState<RunResult|null>(null)
+ const [status,setStatus]=useState('Press Run to try the starter.'),[busy,setBusy]=useState(false),[outcome,setOutcome]=useState<RunResult|null>(null)
  const [speed,setSpeed]=useState(4),[audit,setAudit]=useState<Audit|null>(null),[edited,setEdited]=useState(false)
  const [shownLoad,setShownLoad]=useState(1),[shownSeed,setShownSeed]=useState(1)
  const controller=useRef<Controller|null>(null),runId=useRef(0),speedRef=useRef(4),trace=useRef<Frame[]>([])
@@ -27,7 +28,7 @@ export default function GiftGatePage({saved,onWin,onCodeChange}:{saved:Progress;
  function changePart(next:number){
   if(busy)return
   setPart(next);setOutcome(null);setAudit(null);setFrames([]);trace.current=[];setFrame(createWorld(next).frame);setEdited(false)
-  setStatus(next===1?'Run the starter. Watch the first turn.':'Same gate. Heavier parcel. Your controller faces five unknown loads.')
+  setStatus(next===1?'Press Run to try the starter.':'Press Run to try your controller on five loads.')
  }
  function showRun(r:AuditRun,index:number){setShownLoad(index+1);setShownSeed(r.seed);setFrame(r.frame);setFrames(r.frames);trace.current=r.frames;setOutcome(r.outcome);setStatus(`Load ${index+1} · ${runFeedback(r.frames,r.outcome,part)}`)}
  async function run(){
@@ -76,11 +77,11 @@ export default function GiftGatePage({saved,onWin,onCodeChange}:{saved:Progress;
   <div className="play-heading"><div><a className="back-link" href="#">← Calendar</a><h1>01 <span>/</span> The Gift-Chute Gate</h1></div><div className="part-switch" role="group" aria-label="Challenge part"><Button variant="tab" selected={part===1} disabled={busy} onClick={()=>changePart(1)}>1 · Clean world</Button><Button variant="tab" selected={part===2} disabled={busy||!saved.parts.includes(1)} title={saved.parts.includes(1)?undefined:'Fit the Hinge Servo first.'} onClick={()=>changePart(2)}>2 · Heavy parcel</Button></div></div>
   <div className="lab-grid">
    <section className="simulation-panel" aria-label="Task and robot simulation">
-    <div className="task-copy"><div className="task-title"><h2>Sort three deliveries.</h2><span className="reward-label">{saved.parts.includes(part)?'✓ Fitted':'Earn'} · {reward}</span></div>
+    <div className="task-copy"><p className="story">{part===1?day.brief:day.wrench}</p><div className="task-title"><h2>Sort three deliveries.</h2><span className="reward-label">{saved.parts.includes(part)?'✓ Fitted':'Earn'} · {reward}</span></div>
      <p>Turn to <strong>30° → 90° → 45°</strong>. Arrive within <strong>1.5s</strong> and hold until the next turn. Stay within <strong>±{part===1?'1':'0.25'}°</strong>. No hard-stop hits.</p>
-     {part===2&&<p className="load-note">Unknown gravity, stiction and delayed sensors. Pass five loads with one controller.</p>}
+     {part===2&&<p className="load-note">One controller has to pass all five loads.</p>}
     </div>
-    <div className="sim-tools"><ElfBuddy mood={busy?'think':passed?'cheer':outcome||audit?'oops':'idle'}/><label>Speed <Select id="playback-speed" name="playbackSpeed" aria-label="Playback speed" value={speed} onChange={e=>setSpeed(Number(e.target.value))}><option value={1}>1×</option><option value={4}>4×</option></Select></label></div>
+    <div className="sim-tools"><label>Speed <Select id="playback-speed" name="playbackSpeed" aria-label="Playback speed" value={speed} onChange={e=>setSpeed(Number(e.target.value))}><option value={1}>1×</option><option value={4}>4×</option></Select></label></div>
     <GateCanvas frame={frame} frames={frames} tolerance={part===1?1:.25}/>
     <div className="telemetry"><span>ANGLE <strong>{(frame.q*180/Math.PI).toFixed(1)}°</strong></span><span>TORQUE <strong>{frame.torque.toFixed(2)} <small>N·m</small></strong></span><span>HITS <strong>{frame.hits}</strong></span></div>
     <div className="help-row"><details><summary>Physics & reading</summary><div className="physics-note"><Equation tex={String.raw`I\ddot{\theta}=\tau-b\dot{\theta}-\tau_{\mathrm{load}}-\tau_{\mathrm{friction}}`} words="Motor torque accelerates the hinge. Damping, gravity and friction resist it." origin="Newton’s second law for rotation: torque equals inertia times angular acceleration." reference="Modern Robotics · rigid-body dynamics" href="https://modernrobotics.northwestern.edu/nu-gm-book-resource/8-2-dynamics-of-a-single-rigid-body-part-1-of-2/"/><p>Targets change every 3s. Python receives sensors only. Globals persist per load. Restricted Python: no imports or I/O.</p></div></details></div>
@@ -92,7 +93,7 @@ export default function GiftGatePage({saved,onWin,onCodeChange}:{saved:Progress;
     <div className="editor-actions">{busy?<Button variant="danger" onClick={stop}>■ Stop</Button>:<Button variant="primary" onClick={()=>void run()}>▶ {part===2?'Test five loads':'Run'} <kbd>⌃ ↵</kbd></Button>}</div>
    </section>
   </div>
-  <div className={`run-console ${passed?'console-success':''}`} role="status" aria-live="polite"><span>{edited&&outcome?'Previous run · ':''}{status}</span>{part===1&&passed&&!busy&&<Button variant="primary" onClick={()=>changePart(2)}>Fit the damper →</Button>}</div>
+  <div className={`run-console ${passed?'console-success':''}`} role="status" aria-live="polite">{!busy&&(outcome||audit)&&<ElfBuddy mood={passed?'cheer':'oops'}/>}<span>{edited&&outcome?'Previous run · ':''}{status}</span>{part===1&&passed&&!busy&&<Button variant="primary" onClick={()=>changePart(2)}>Fit the damper →</Button>}</div>
   {audit&&<div className="audit-results" aria-label="Five-load results">{audit.results.map((r,i)=><Button key={i} variant="tab" selected={shownLoad===i+1} onClick={()=>showRun(r,i)}>Load {i+1} · {r.passed?`${r.score} pts`:'retry'}</Button>)}<strong>Worst {audit.worst} pts</strong></div>}
   {outcome&&<details className="score-breakdown"><summary>{edited?'Previous run · ':''}{part===2?`Load ${shownLoad} · `:''}{outcome.score} pts · {outcome.hits} stop {outcome.hits===1?'hit':'hits'} · Score breakdown</summary><dl><div><dt>Settling</dt><dd>{outcome.settled.map(t=>t>=3?'miss':t.toFixed(2)+'s').join(' / ')}</dd></div><div><dt>Effort</dt><dd>{outcome.effort.toFixed(1)} N²m²s</dd></div><div><dt>Chatter</dt><dd>{outcome.chatter.toFixed(1)} N·m</dd></div><div><dt>Intern Bot</dt><dd>{intern.score} pts · {intern.passed?'pass':'fail'}</dd></div></dl><p>1000 − 90 × settling seconds − 3 × effort − 0.12 × chatter − 100 × hits. Part 2 records the worst of five passing loads.</p></details>}
  </main>

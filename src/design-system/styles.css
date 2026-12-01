@@ -28,7 +28,6 @@
 .door-bottom{display:flex;justify-content:space-between;margin-top:auto;font:9px/1.6 var(--font-mono);color:var(--muted-foreground);gap:4px;flex-wrap:wrap}
 .door-live{border-color:var(--primary)}
 .door-art{display:block;width:calc(100% + 32px);max-width:none;margin:-16px -16px 0;height:auto;aspect-ratio:5/4;object-fit:cover;background:var(--surface)}
-.door:not(.door-locked):hover .door-art,.door:not(.door-locked):focus-visible .door-art{animation:elf-hop .55s ease-out}
 .door-locked .door-art{filter:grayscale(1)}
 .door-live .door-number,.door-live .door-availability{color:var(--primary)}
 @media(max-width:760px){.ds-dialog{padding:20px}.ds-dialog h2{font-size:21px}.door{padding:12px;min-height:142px}.door-art{width:calc(100% + 24px);margin:-12px -12px 0}.door-title{font-size:13px}.door-number{font-size:23px}.ds-button,.ds-select{font-size:11px;padding-inline:12px}.ds-code-editor{min-height:340px}.ds-button[data-variant=equation]{font-size:10px}.ds-button kbd{display:none}}

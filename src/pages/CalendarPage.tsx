@@ -9,7 +9,7 @@ export default function CalendarPage({saved,released,play,onDossier}:{saved:Prog
  const next=days[Math.min(activeDay(saved.parts),released||1,25)-1]
  return <main className="calendar-page">
   <section className="hero">
-   <div className="hero-copy"><div className="eyebrow">DECEMBER 01—25, 2026</div><h1>Advent of<br/><em>Robotics.</em></h1><p>25 robotics challenges.<br/>50 parts. One very ambitious sleigh.</p><Button variant="primary" disabled={released===0} onClick={()=>next.live?play():onDossier(next)}>{saved.parts.includes(next.n*2)?'Replay':'Open'} door {String(next.n).padStart(2,'0')} <span aria-hidden="true">→</span></Button></div>
+   <div className="hero-copy"><div className="eyebrow">DECEMBER 01—25, 2026</div><h1>Advent of<br/><em>Robotics.</em></h1><div className="story"><p>Santa wants a sleigh that loads itself by Christmas Eve. The elves have built the frame, but the robots that pack it and pull it (gates, arms, rovers, a reindeer) are still in pieces on the workshop floor.</p><p>Each door has one of those robots and a job it can't do yet. You write its controller in Python. Every part you pass is a piece of the sleigh, and there are 50 to fit before the 25th.</p></div><Button variant="primary" disabled={released===0} onClick={()=>next.live?play():onDossier(next)}>{saved.parts.includes(next.n*2)?'Replay':'Open'} door {String(next.n).padStart(2,'0')} <span aria-hidden="true">→</span></Button></div>
    <SleighWorkshop servo={saved.parts.includes(1)} damper={saved.parts.includes(2)}/>
   </section>
   <section id="calendar" aria-label="Advent calendar">
