@@ -9,7 +9,7 @@ const day:Day={
   "act": 4,
   "brief": "A master elf shows you how to collect moving gifts. Copying the easy frames is not enough.",
   "clean": "Train a small behavioral-cloning head on supplied conveyor demonstrations.",
-  "wrench": "Collect targeted corrections where the policy drifts; compare DAgger to more passive data.",
+  "wrench": "The arm wanders away from its demonstrations. Complete the pick without an ever-growing demonstration set.",
   "carry": "Reuse safe reaching and learn only the missing decision.",
   "source": "https://proceedings.mlr.press/v15/ross11a.html",
   "sourceName": "Ross et al. · DAgger",

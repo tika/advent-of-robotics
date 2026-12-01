@@ -9,7 +9,7 @@ const day:Day={
   "act": 3,
   "brief": "The workshop elf stands up to move a gift. First, do not fall over.",
   "clean": "Keep the center of mass inside a support region with supplied whole-body helpers.",
-  "wrench": "A light shove requires a capture step instead of ever-larger ankle torque.",
+  "wrench": "A shove carries the center of mass outside the support region. Recover without falling or exceeding joint limits.",
   "carry": "Use the force constraints from Day 14 on two feet.",
   "source": "https://underactuated.mit.edu/humanoids.html",
   "sourceName": "MIT · humanoid robots",

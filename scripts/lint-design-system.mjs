@@ -7,7 +7,7 @@ const errors=[]
 for(const file of files){
  const source=readFileSync(file,'utf8')
  if(file!=='src/design-system/tokens.css'&&/#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch)\(/i.test(source))errors.push(file+': raw color; add a semantic role to tokens.css')
- if(/\.tsx$/.test(file)&&!file.includes('/primitives/')&&/<(?:button|select|textarea|input)\b/.test(source))errors.push(file+': use a design-system control')
+ if(file.endsWith('.tsx')&&!file.includes('/primitives/')&&/<(?:button|select|textarea|input)\b/.test(source))errors.push(file+': use a design-system control')
  if(file.includes('/design-system/')){
   for(const match of source.matchAll(/from\s+['"]([^'"]+)['"]/g)){
    const dependency=match[1].startsWith('.')?normalize(join(dirname(file),match[1])).split(sep).join('/'):match[1]

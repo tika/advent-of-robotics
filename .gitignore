@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Private account database and OAuth configuration
+.data/
+.env
+.env.*
+!.env.example

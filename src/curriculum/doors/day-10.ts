@@ -9,7 +9,7 @@ const day:Day={
   "act": 2,
   "brief": "The forest road bends out of sight. Brake before the black ice, not after it.",
   "clean": "Use a supplied tire-slip model and short-horizon planning scaffold.",
-  "wrench": "Friction drops before a blind chicane. Trade speed for enough braking distance.",
+  "wrench": "Friction drops before a blind chicane. Finish quickly without leaving the track.",
   "carry": "Planning and estimation meet the limits of contact.",
   "source": "https://arxiv.org/abs/1707.02342",
   "sourceName": "Williams et al. · information-theoretic MPC",

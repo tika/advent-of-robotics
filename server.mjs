@@ -1,6 +1,8 @@
 import express from 'express'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import {createStore} from './server/store.mjs'
+import {accountRoutes} from './server/accounts.mjs'
 const root=path.dirname(fileURLToPath(import.meta.url))
 const app=express()
 app.disable('x-powered-by')
@@ -13,6 +15,9 @@ app.use((req,res,next)=>{
   if(req.path.startsWith('/pyodide/')||req.path==='/controller-worker.js')res.setHeader('Access-Control-Allow-Origin','*')
   next()
 })
+const store=createStore(process.env.DATABASE_PATH||path.join(root,'.data/accounts.sqlite'))
+const publicUrl=process.env.PUBLIC_URL||`http://localhost:${process.env.PORT||3000}`
+app.use(accountRoutes({store,publicUrl,clientId:process.env.GITHUB_CLIENT_ID,clientSecret:process.env.GITHUB_CLIENT_SECRET}))
 app.use('/pyodide',express.static(path.join(root,'node_modules/pyodide'),{index:false,dotfiles:'deny',immutable:true,maxAge:'1y'}))
 app.use(express.static(path.join(root,'dist'),{index:'index.html',dotfiles:'deny'}))
 app.use((_req,res)=>res.status(404).type('text').send('Not found'))

@@ -1,7 +1,10 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "extends": ["./node_modules/@interfere/landmines/configs/recommended.json", "./node_modules/outtrue/configs/base.json"],
+  "settings": { "design-system": { "primitives": "src/design-system/primitives" } },
   "plugins": ["react", "typescript", "oxc"],
   "rules": {
+    "design-system/one-way-imports": ["error", { "layers": ["src/design-system/primitives", "src/design-system/molecules", "src/pages"] }],
     "react/rules-of-hooks": "error",
     "react/only-export-components": ["warn", { "allowConstantExport": true }]
   }

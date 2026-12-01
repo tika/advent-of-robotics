@@ -9,7 +9,7 @@ const day:Day={
   "act": 4,
   "brief": "The whole workshop is almost ready. Coordinate the loading line without rebuilding every robot.",
   "clean": "Sequence provided, tested pickup, handoff and transport skills.",
-  "wrench": "Recover from one dropped handoff using explicit state and a retry budget.",
+  "wrench": "One handoff drops a parcel. Finish the route within a limited retry budget.",
   "carry": "Compose your toolbox; focus on orchestration, not new controllers.",
   "source": "https://manipulation.mit.edu/",
   "sourceName": "MIT · Robotic Manipulation",

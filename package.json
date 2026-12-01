@@ -1,6 +1,7 @@
 {
   "name": "advent-of-robotics",
   "private": true,
+  "engines": {"node": ">=24"},
   "version": "0.0.0",
   "type": "module",
   "scripts": {
@@ -8,7 +9,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint && node scripts/lint-design-system.mjs",
     "preview": "vite preview",
-    "start": "node server.mjs",
+    "start": "node --env-file-if-exists=.env.local server.mjs",
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
@@ -20,11 +21,14 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@interfere/landmines": "^0.4.0",
     "@types/katex": "^0.16.7",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "msw": "^2.12.7",
+    "outtrue": "^0.5.0",
     "oxlint": "^1.94.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.0"

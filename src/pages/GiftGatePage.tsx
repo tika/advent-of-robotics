@@ -9,31 +9,18 @@ import Button from '../design-system/primitives/Button'
 import Select from '../design-system/primitives/Select'
 import CodeEditor from '../design-system/primitives/CodeEditor'
 import Equation from '../design-system/molecules/Equation'
-const STARTER=`# Return torque, clipped to [-6, 6] N·m.
-# Angles in radians. dt in seconds.
-
-def step(obs, dt):
-    error = obs["target"] - obs["angle"]
-    return 4.0 * error
-`
+import {STARTER} from '../../shared/progress.mjs'
 type RunResult=ReturnType<typeof result>
 type AuditRun={passed:boolean;score:number;seed:number;frame:Frame;frames:Frame[];outcome:RunResult}
 type Audit={results:AuditRun[];passed:boolean;worst:number}
-const hints=[
- 'Faster arrival, bigger overshoot? Think about braking before the target.',
- 'Position tells you where to go. Velocity tells you when to brake.',
- 'A loaded gate can stop short. What could remember a small, persistent error?',
- 'Accumulate error with dt. Avoid winding up that memory while torque is saturated.'
-]
-export default function GiftGatePage({saved,onWin}:{saved:Progress;onWin:(part:number,score:number)=>void}){
- const [part,setPart]=useState(1),[code,setCode]=useState(()=>{try{return localStorage.getItem('aor-code-v1')||STARTER}catch{return STARTER}})
+export default function GiftGatePage({saved,onWin,onCodeChange}:{saved:Progress;onWin:(part:number,score:number)=>void;onCodeChange:(code:string)=>void}){
+ const [part,setPart]=useState(1),code=saved.code,setCode=onCodeChange
  const [frame,setFrame]=useState(createWorld().frame),[frames,setFrames]=useState<Frame[]>([])
  const [status,setStatus]=useState('Run the starter. Watch the first turn.'),[busy,setBusy]=useState(false),[outcome,setOutcome]=useState<RunResult|null>(null)
- const [hint,setHint]=useState(0),[speed,setSpeed]=useState(4),[audit,setAudit]=useState<Audit|null>(null),[edited,setEdited]=useState(false)
+ const [speed,setSpeed]=useState(4),[audit,setAudit]=useState<Audit|null>(null),[edited,setEdited]=useState(false)
  const [shownLoad,setShownLoad]=useState(1),[shownSeed,setShownSeed]=useState(1)
  const controller=useRef<Controller|null>(null),runId=useRef(0),speedRef=useRef(4),trace=useRef<Frame[]>([])
  useEffect(()=>()=>{runId.current++;controller.current?.stop()},[])
- useEffect(()=>{try{localStorage.setItem('aor-code-v1',code)}catch{/* Storage is optional. */}},[code])
  useEffect(()=>{speedRef.current=speed},[speed])
  function stop(){runId.current++;controller.current?.stop();controller.current=null;setBusy(false);setStatus('Stopped. Edit and run again.')}
  function changePart(next:number){
@@ -85,7 +72,7 @@ export default function GiftGatePage({saved,onWin}:{saved:Progress;onWin:(part:n
  const reward=part===1?'Hinge Servo':'Stiction Damper'
  const intern=baseline(part,shownSeed)
  return <main className="play-page">
-  <div className="play-heading"><div><a className="back-link" href="#">← Calendar</a><h1>01 <span>/</span> The Gift-Chute Gate</h1></div><div className="part-switch" role="group" aria-label="Challenge part"><Button variant="tab" selected={part===1} disabled={busy} onClick={()=>changePart(1)}>1 · Clean world</Button><Button variant="tab" selected={part===2} disabled={busy} onClick={()=>changePart(2)}>2 · Heavy parcel</Button></div></div>
+  <div className="play-heading"><div><a className="back-link" href="#">← Calendar</a><h1>01 <span>/</span> The Gift-Chute Gate</h1></div><div className="part-switch" role="group" aria-label="Challenge part"><Button variant="tab" selected={part===1} disabled={busy} onClick={()=>changePart(1)}>1 · Clean world</Button><Button variant="tab" selected={part===2} disabled={busy||!saved.parts.includes(1)} title={saved.parts.includes(1)?undefined:'Fit the Hinge Servo first.'} onClick={()=>changePart(2)}>2 · Heavy parcel</Button></div></div>
   <div className="lab-grid">
    <section className="simulation-panel" aria-label="Task and robot simulation">
     <div className="task-copy"><div className="task-title"><h2>Sort three deliveries.</h2><span className="reward-label">{saved.parts.includes(part)?'✓ Fitted':'Earn'} · {reward}</span></div>
@@ -95,8 +82,7 @@ export default function GiftGatePage({saved,onWin}:{saved:Progress;onWin:(part:n
     <div className="sim-tools"><span>GIFT SORTER / TOP VIEW</span><label>Speed <Select id="playback-speed" name="playbackSpeed" aria-label="Playback speed" value={speed} onChange={e=>setSpeed(Number(e.target.value))}><option value={1}>1×</option><option value={4}>4×</option></Select></label></div>
     <GateCanvas frame={frame} frames={frames} running={busy} tolerance={part===1?1:.25}/>
     <div className="telemetry"><span>ANGLE <strong>{(frame.q*180/Math.PI).toFixed(1)}°</strong></span><span>TORQUE <strong>{frame.torque.toFixed(2)} <small>N·m</small></strong></span><span>HITS <strong>{frame.hits}</strong></span></div>
-    <div className="help-row"><Button disabled={busy} onClick={()=>setHint(h=>h%4+1)}>Hint {hint||''}</Button><details><summary>Physics & reading</summary><div className="physics-note"><Equation tex={String.raw`I\ddot{\theta}=\tau-b\dot{\theta}-\tau_{\mathrm{load}}-\tau_{\mathrm{friction}}`} words="Motor torque accelerates the hinge. Damping, gravity and friction resist it." origin="Newton’s second law for rotation: torque equals inertia times angular acceleration." reference="Modern Robotics · rigid-body dynamics" href="https://modernrobotics.northwestern.edu/nu-gm-book-resource/8-2-dynamics-of-a-single-rigid-body-part-1-of-2/"/><p>Targets change every 3s. Python receives sensors only. Globals persist per load. Restricted Python: no imports or I/O.</p><a className="source-link" href="https://ctms.engin.umich.edu/CTMS/index.php?example=Introduction&section=ControlPID" target="_blank" rel="noreferrer">Michigan · PID control ↗</a></div></details></div>
-    {hint>0&&<p className="hint-copy">{hints[hint-1]}</p>}
+    <div className="help-row"><details><summary>Physics & reading</summary><div className="physics-note"><Equation tex={String.raw`I\ddot{\theta}=\tau-b\dot{\theta}-\tau_{\mathrm{load}}-\tau_{\mathrm{friction}}`} words="Motor torque accelerates the hinge. Damping, gravity and friction resist it." origin="Newton’s second law for rotation: torque equals inertia times angular acceleration." reference="Modern Robotics · rigid-body dynamics" href="https://modernrobotics.northwestern.edu/nu-gm-book-resource/8-2-dynamics-of-a-single-rigid-body-part-1-of-2/"/><p>Targets change every 3s. Python receives sensors only. Globals persist per load. Restricted Python: no imports or I/O.</p></div></details></div>
    </section>
    <section className="editor-panel" aria-label="Python controller editor">
     <div className="panel-bar"><span>controller.py <span className="muted">/ Python</span></span><Button disabled={busy} onClick={()=>{setCode(STARTER);setEdited(true);setStatus('Starter restored. Previous run remains below.')}}>Reset</Button></div>
