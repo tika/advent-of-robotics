@@ -5,7 +5,7 @@ export function runFeedback(frames: Frame[], outcome: Outcome, part: number): st
   if (outcome.passed) return part === 1
     ? 'Three deliveries sorted. Hinge Servo fitted to your sleigh.'
     : 'Three deliveries sorted, despite the heavy parcel.'
-  if (outcome.hits) return `The gate hit a hard stop ${outcome.hits} time${outcome.hits === 1 ? '' : 's'}. Check the trace before and after the first overshoot.`
+  if (outcome.hits) return `The gate hit a hard stop ${outcome.hits} time${outcome.hits === 1 ? '' : 's'}. Brake the flap before it swings past a chute.`
   const tolerance=(part===2?.25:1)*Math.PI/180
   let crossings = 0
   for (let stage = 0; stage < 3; stage++) {
