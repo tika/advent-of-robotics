@@ -1,15 +1,30 @@
-let worker
-onmessage=e=>{
-  if(e.source!==parent||worker||!e.ports[0])return
-  const p=e.ports[0]
-  // A second policy constrains the worker to the static runtime path only.
+let initialized=false
+onmessage=async e=>{
+  const expectedOrigin=new URL(document.URL).origin
+  if(initialized||self===parent||globalThis.origin!=='null'||e.source!==parent||e.origin!==expectedOrigin||e.origin==='null'||!e.ports[0])return
+  if(typeof e.data?.code!=='string'||e.data.code.length>12000)return
+  initialized=true
+  const port=e.ports[0],abort=new AbortController()
+  let worker,stopped=false
+  const stop=()=>{stopped=true;abort.abort();worker?.terminate()}
+  const fail=()=>{port.postMessage({type:'fatal',error:'Python worker crashed. Simplify the controller and run again.'});stop()}
+  port.onmessage=m=>{if(m.data?.type==='stop')stop();else if(!stopped)worker?.postMessage(m.data)}
+  port.onmessageerror=fail
+  // Both the runtime and worker source come from fixed same-site URLs, never message data.
+  const runtime=new URL('/pyodide/',document.URL).href
   const policy=document.createElement('meta')
   policy.httpEquiv='Content-Security-Policy'
-  policy.content=`default-src 'none'; script-src blob: 'unsafe-eval' ${e.data.base}; connect-src ${e.data.base}; worker-src blob:`
+  policy.content=`default-src 'none'; script-src blob: 'unsafe-eval' ${runtime}; connect-src ${runtime} ${expectedOrigin}/controller-worker.js; worker-src blob:`
   document.head.append(policy)
-  worker=new Worker(URL.createObjectURL(new Blob([e.data.source],{type:'text/javascript'})))
-  p.onmessage=m=>{if(m.data.type==='stop'){worker.terminate();return}worker.postMessage(m.data)}
-  worker.onmessage=m=>p.postMessage(m.data)
-  worker.onerror=()=>p.postMessage({id:0,error:'Python worker failed to load. Reload and try again.'})
-  worker.postMessage({id:0,type:'init',base:e.data.base,code:e.data.code})
+  try{
+    const response=await fetch(new URL('/controller-worker.js',document.URL),{credentials:'omit',signal:abort.signal})
+    if(!response.ok)throw new Error('Worker unavailable')
+    const source=await response.text()
+    if(stopped)return
+    const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}))
+    worker=new Worker(url);URL.revokeObjectURL(url)
+    worker.onmessage=m=>port.postMessage(m.data)
+    worker.onerror=fail;worker.onmessageerror=fail
+    worker.postMessage({id:0,type:'init',base:runtime,code:e.data.code})
+  }catch{if(!stopped)fail()}
 }

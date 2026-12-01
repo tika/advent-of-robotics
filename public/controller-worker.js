@@ -24,6 +24,7 @@ self.onmessage=async e=>{
       importScripts(m.base+'pyodide.js');
       py=await loadPyodide({indexURL:m.base,stdout:()=>{},stderr:()=>{}});
       py.globals.set('source',m.code);
+      self.postMessage({type:'runtime-ready'});
       py.runPython(guard);
       self.postMessage({id:m.id,value:true});
     } else if(m.type==='step'){
