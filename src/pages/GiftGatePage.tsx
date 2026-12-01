@@ -37,7 +37,7 @@ export default function GiftGatePage({saved,onWin}:{saved:Progress;onWin:(part:n
    let c:Controller|null=null
    try{
     for(const worldSeed of seeds){
-     setSeed(worldSeed);setFrame(createWorld(part,worldSeed).frame);setFrames([]);trace.current=[]
+     setSeed(worldSeed);setOutcome(null);setFrame(createWorld(part,worldSeed).frame);setFrames([]);trace.current=[]
      setStatus(`Booting isolated Python runtime${auditAll?` · auditing seed ${worldSeed}/5`:''}… first run downloads ~11 MB.`)
      c=new Controller();controller.current=c;await c.start(code)
      if(stopped.current||id!==runId.current)return
