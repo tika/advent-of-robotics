@@ -1,0 +1,19 @@
+@import '@fontsource/maple-mono/400.css';
+@import '@fontsource/maple-mono/500.css';
+@import '@fontsource/maple-mono/600.css';
+/* Eight color roles. Shared type and controls; spacing stays local. */
+:root{
+ --background:#121514;
+ --foreground:#edeee7;
+ --muted-foreground:#a3ada5;
+ --surface:#1b201e;
+ --border:#3b453e;
+ --primary:#d0ed8b;
+ --gold:#deb77d;
+ --danger:#ee9b88;
+ --font-sans:ui-sans-serif,system-ui,sans-serif;
+ --font-mono:'Maple Mono',ui-monospace,monospace;
+ --font-math:KaTeX_Main,'Times New Roman',serif;
+ --control-height:44px;
+ --control-radius:6px;
+}
