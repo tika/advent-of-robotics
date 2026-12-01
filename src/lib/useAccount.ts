@@ -4,19 +4,21 @@ import {readSaved} from './progress'
 type User={id:number;login:string}
 type Session={user?:User;progress?:Progress;authConfigured:boolean;releasedThrough:number;serverTime:number}
 const headers={'Content-Type':'application/json'}
-async function save(progress:Progress,signal?:AbortSignal){
- const response=await fetch('/api/progress',{method:'PUT',headers,body:JSON.stringify(progress),signal})
- if(!response.ok)throw Error(response.status===401?'Sign in again to save.':'Could not sync. Your work is saved on this device.')
+async function save(user:User,progress:Progress,signal?:AbortSignal){
+ const response=await fetch('/api/progress',{method:'PUT',headers:{...headers,'X-AOR-User':String(user.id)},body:JSON.stringify(progress),signal})
+ if(!response.ok)throw Error(response.status===401?'Sign in again to save.':response.status===409?'You signed in as someone else. Reload to continue.':'Could not sync. Your work is saved on this device.')
  return response.json() as Promise<{progress:Progress}>
 }
-function clearImportedGuest(guest:Progress|null){
+// Guest storage is only cleared once the account holds everything in it.
+function clearImportedGuest(guest:Progress|null,account:Progress){
  if(!guest||JSON.stringify(readSaved())!==JSON.stringify(guest))return
+ if(!guest.parts.every(p=>account.parts.includes(p))||guest.code!==STARTER&&guest.code!==account.code)return
  try{localStorage.removeItem('aor-progress-v1');localStorage.removeItem('aor-code-v1')}catch{/* Server progress is already saved. */}
 }
 export function useAccount(){
  const [saved,setSaved]=useState(readSaved),[user,setUser]=useState<User|null>(null),[ready,setReady]=useState(false),[configured,setConfigured]=useState(false)
  const [released,setReleased]=useState(()=>releasedDay()),[message,setMessage]=useState(''),[retry,setRetry]=useState(0)
- const clockOffset=useRef(0),revision=useRef(0),pendingGuest=useRef<Progress|null>(null)
+ const clockOffset=useRef(0),revision=useRef(0),pendingGuest=useRef<Progress|null>(null),synced=useRef('')
  useEffect(()=>{
   const abort=new AbortController()
   async function load(){
@@ -33,8 +35,8 @@ export function useAccount(){
       pendingGuest.current=guest
       progress=mergeProgress(progress,{...guest,code:progress.code===STARTER?guest.code:progress.code},data.releasedThrough)
       try{
-       progress=(await save(progress,abort.signal)).progress
-       clearImportedGuest(guest);pendingGuest.current=null
+       progress=(await save(data.user,progress,abort.signal)).progress
+       clearImportedGuest(guest,progress);pendingGuest.current=null
       }catch{setMessage('Your guest work could not sync yet. Retry to keep it in your account.')}
      }
      if(abort.signal.aborted)return
@@ -43,6 +45,7 @@ export function useAccount(){
       const cached=JSON.parse(localStorage.getItem(`aor-account-${data.user.id}`)||'null') as Progress|null
       if(validateProgress(cached))progress=mergeProgress(progress,cached,data.releasedThrough)
      }catch{/* A damaged cache must not hide server progress. */}
+     synced.current=JSON.stringify(data.progress)
      setUser(data.user);setSaved(progress)
     }else{setUser(null);setSaved(readSaved())}
     const error=new URLSearchParams(location.search).get('auth')
@@ -58,15 +61,17 @@ export function useAccount(){
   if(!ready)return
   try{localStorage.setItem(user?`aor-account-${user.id}`:'aor-progress-v1',JSON.stringify(saved))}catch{/* Saving to the server still works without local storage. */}
   if(!user)return
+  const snapshot=JSON.stringify(saved)
+  // Untouched tabs must not push a stale draft over a newer save from another device.
+  if(snapshot===synced.current)return
   const id=++revision.current
   let active=true
-  const timer=setTimeout(()=>{void save(saved).then(()=>{if(active&&id===revision.current){setMessage('');clearImportedGuest(pendingGuest.current);pendingGuest.current=null;try{localStorage.removeItem(`aor-account-${user.id}`)}catch{/* Optional cache. */}}}).catch(error=>{if(active&&id===revision.current)setMessage(error.message)})},600)
+  const timer=setTimeout(()=>{void save(user,saved).then(result=>{if(active&&id===revision.current){synced.current=snapshot;setMessage('');clearImportedGuest(pendingGuest.current,result.progress);pendingGuest.current=null;try{localStorage.removeItem(`aor-account-${user.id}`)}catch{/* Optional cache. */}}}).catch(error=>{if(active&&id===revision.current)setMessage(error.message)})},600)
   return()=>{active=false;clearTimeout(timer)}
  },[saved,user,ready,retry])
  async function logout(){
   try{
-   // Flush the current draft before ending this session.
-   await save(saved)
+   if(user&&JSON.stringify(saved)!==synced.current)await save(user,saved)
    const response=await fetch('/auth/logout',{method:'POST',headers,body:'{}'})
    if(!response.ok)throw Error()
    location.assign('/')

@@ -90,9 +90,11 @@ test('GitHub OAuth uses PKCE/state, public identity only, isolated sessions and 
   assert.equal(replay.headers.get('location'),'/?auth=failed');assert.equal(calls.length,2)
   const data=await (await request('/api/session',{headers:{Cookie:sessionCookie}})).json()
   assert.equal(data.user.login,'workshop-elf');assert.equal(data.releasedThrough,1);assert.ok(!JSON.stringify(data).includes('access_token'))
-  const mutation={method:'PUT',headers:{Origin:base,'Content-Type':'application/json',Cookie:sessionCookie},body:JSON.stringify({parts:[1,2,3,4],best:{1:748,2:674},code:'controller'})}
+  const mutation={method:'PUT',headers:{Origin:base,'Content-Type':'application/json',Cookie:sessionCookie,'X-AOR-User':String(data.user.id)},body:JSON.stringify({parts:[1,2,3,4],best:{1:748,2:674},code:'controller'})}
   assert.equal((await request('/api/progress',{...mutation,headers:{...mutation.headers,Origin:'https://attacker.invalid'}})).status,403)
   assert.equal((await request('/api/progress',{...mutation,headers:{...mutation.headers,Cookie:''}})).status,401)
+  assert.equal((await request('/api/progress',{...mutation,headers:{...mutation.headers,'X-AOR-User':'999'}})).status,409)
+  assert.equal((await request('/api/progress',{...mutation,body:JSON.stringify({parts:[],best:{},code:'x'.repeat(70000)})})).status,413)
   const result=await (await request('/api/progress',mutation)).json()
   assert.deepEqual(result.progress.parts,[1,2])
   assert.equal((await request('/api/progress',{...mutation,body:'{"userId":999}'})).status,400)

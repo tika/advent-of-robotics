@@ -33,8 +33,20 @@ export function accountRoutes({store,publicUrl,clientId='',clientSecret='',now=D
   async function readJson(request){
     if(request.headers.get('origin')!==base.origin)return error(403,'Refresh this page and try again.')
     if(!(request.headers.get('content-type')||'').split(';')[0].trim().toLowerCase().endsWith('json'))return error(415,'Expected JSON.')
-    const text=await request.text()
-    if(new TextEncoder().encode(text).length>MAX_BODY)return error(413,'Could not save. Please try again.')
+    const tooLarge=()=>error(413,'Could not save. Please try again.')
+    if(Number(request.headers.get('content-length')||0)>MAX_BODY)return tooLarge()
+    const chunks=[],reader=request.body?.getReader()
+    let size=0
+    while(reader){
+      const {done,value}=await reader.read()
+      if(done)break
+      size+=value.length
+      if(size>MAX_BODY){await reader.cancel();return tooLarge()}
+      chunks.push(value)
+    }
+    const bytes=new Uint8Array(size);let offset=0
+    for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length}
+    const text=new TextDecoder().decode(bytes)
     try{return {body:JSON.parse(text)}}catch{return error(400,'Could not save. Please try again.')}
   }
   const routes={
@@ -44,6 +56,8 @@ export function accountRoutes({store,publicUrl,clientId='',clientSecret='',now=D
       if(parsed instanceof Response)return parsed
       const account=await session(request)
       if(!account)return error(401,'Sign in again to save your progress.')
+      // Tabs left open across an account switch must not write their old draft into the new account.
+      if(request.headers.get('x-aor-user')!==String(account.user.id))return error(409,'You signed in as someone else. Reload to continue.')
       if(!validateProgress(parsed.body))return error(400,'Invalid progress.')
       return respond({progress:await store.save(account.user.id,parsed.body,releasedDay(new Date(now())))})
     },

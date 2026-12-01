@@ -2,7 +2,7 @@
   "name": "advent-of-robotics",
   "private": true,
   "engines": {
-    "node": ">=24"
+    "node": "^24.11.1 || >=25.1.0"
   },
   "version": "0.0.0",
   "type": "module",

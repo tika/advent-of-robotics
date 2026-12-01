@@ -4,7 +4,7 @@ A rugged Christmas robotics calendar. Day 1 is a playable Python control lab; do
 
 ## Run
 
-Node 24+ (local runs use built-in SQLite; production uses Cloudflare D1).
+Node 24.11.1+ (required by the Alchemy CLI; local runs use built-in SQLite; production uses Cloudflare D1).
 
 ```sh
 npm ci
