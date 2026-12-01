@@ -1,0 +1,1 @@
+export type Day={n:number;title:string;era:string;robot:string;concept:string;time:string;act:number;brief:string;clean:string;wrench:string;carry:string;source:string;sourceName:string;live:boolean;release:string}

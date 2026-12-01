@@ -1,0 +1,3 @@
+import type { ButtonHTMLAttributes } from 'react'
+export type ButtonProps=ButtonHTMLAttributes<HTMLButtonElement>&{variant?:'primary'|'secondary'|'ghost'|'danger'|'tab'|'icon'|'equation';selected?:boolean}
+export default function Button({variant='ghost',selected=false,className='',type='button',...props}:ButtonProps){return <button {...props} type={type} data-variant={variant} data-selected={selected||undefined} className={`ds-button ${className}`}/>}

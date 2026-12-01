@@ -1,0 +1,45 @@
+@import '@fontsource/maple-mono/400.css';
+@import '@fontsource/maple-mono/500.css';
+@import '@fontsource/maple-mono/600.css';
+
+/* Raw values live here; all other files consume roles. */
+:root {
+  --background: #101916;
+  --foreground: #dce3d0;
+  --muted-foreground: #a0af94;
+  --subtle-foreground: #91a386;
+  --surface: #17241c;
+  --surface-raised: #20301f;
+  --canvas: #0e1d1b;
+  --canvas-track: #0a1613;
+  --border: #3f5137;
+  --border-strong: #78915d;
+  --primary: #b0ce91;
+  --primary-hover: #c7dfa9;
+  --primary-foreground: #172415;
+  --primary-subtle: #263a24;
+  --gold: #d6b66d;
+  --gold-subtle: #342f20;
+  --danger: #e4ad8a;
+  --danger-subtle: #492f22;
+  --selection: #657f4d66;
+  --overlay: #030a07d9;
+  --shadow: #00000066;
+  --figure-grid: #20382e;
+  --figure-arm: #9cce99;
+  --figure-axis: #9bad87;
+  --figure-parcel: #b86f59;
+  --figure-ribbon: #dfcb8d;
+  --font-sans: ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Maple Mono', ui-monospace, monospace;
+  --font-math: KaTeX_Main, 'Times New Roman', serif;
+  --control-height: 44px;
+  --control-radius: 6px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+}

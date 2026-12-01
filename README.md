@@ -12,7 +12,7 @@ npm run build
 npm start
 ```
 
-`PORT` defaults to 3000. The production server serves the compiled app and pinned, self-hosted Pyodide runtime. No API keys, database, account, GPU or cloud execution required. Google Fonts is optional with local fallbacks. The server exposes no mutation endpoints.
+`PORT` defaults to 3000. The production server serves the compiled app and pinned, self-hosted Pyodide runtime. No API keys, database, account, GPU or cloud execution required. Maple Mono and Computer Modern math fonts are self-hosted. The server exposes no mutation endpoints.
 
 ## Day 1
 
@@ -27,6 +27,10 @@ Python executes in a dedicated worker within an opaque-origin `allow-scripts`-on
 This is **not anti-cheat infrastructure**. Browser physics, scores and stars can be modified in developer tools. There is no global leaderboard or hidden-seed verifier. Pathological allocation can still exhaust the browser process. Before competitive arbitrary-code submissions, add isolated resource-limited server jobs, authenticated ownership, request/size/rate limits, signed challenge versions, independent hidden-seed grading, and abuse monitoring. Python AST filtering alone is not a security boundary.
 
 The web manifest and icons support home-screen shortcuts. No service worker is registered because Devin's proxy does not support them.
+
+## Design and curriculum
+
+Read `AGENTS.md` and `src/design-system/INDEX.md` before UI changes. Pages compose molecules and primitives; semantic roles live in `src/design-system/tokens.css`. Controls share one height/radius, equations open sourced explanations, and pointer text selection is rounded per line. Every door lives in `src/curriculum/doors/day-NN.ts`; the manifest defines ordering and live state.
 
 ## Checks
 

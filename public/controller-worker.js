@@ -1,4 +1,4 @@
-let py, scope;
+let py;
 const guard = `
 import ast, math
 tree = ast.parse(source)
@@ -25,7 +25,6 @@ self.onmessage=async e=>{
       py=await loadPyodide({indexURL:m.base,stdout:()=>{},stderr:()=>{}});
       py.globals.set('source',m.code);
       py.runPython(guard);
-      scope=py.globals.get('env');
       self.postMessage({id:m.id,value:true});
     } else if(m.type==='step'){
       // Fresh plain observation, not a simulator object or internal state.
