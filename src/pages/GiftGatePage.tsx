@@ -78,7 +78,7 @@ export default function GiftGatePage({saved,onWin,onCodeChange}:{saved:Progress;
   <div className="lab-grid">
    <section className="simulation-panel" aria-label="Task and robot simulation">
     <div className="task-copy"><div className="story">{(part===1?day.brief:day.wrench).split('\n\n').map(p=><p key={p}>{p}</p>)}</div><div className="task-title"><h2>Fill three bins.</h2><span className="reward-label">{saved.parts.includes(part)?'✓ Fitted':'Earn'} · {reward}</span></div>
-     <p>Turn to <strong>30° → 90° → 45°</strong>. Arrive within <strong>1.5s</strong> and hold until the next turn. Stay within <strong>±{part===1?'1':'0.25'}°</strong>. No hard-stop hits.</p>
+     <p>Seen from above. Swing the gate to the <strong>next</strong> bin, <strong>30° → 90° → 45°</strong>, within <strong>1.5s</strong>, and hold it there until the next bin lights up. Stay within <strong>±{part===1?'1':'0.25'}°</strong> and don't hit the stops.</p>
      {part===2&&<p className="load-note">One controller has to pass all five loads.</p>}
     </div>
     <div className="sim-tools"><label>Speed <Select id="playback-speed" name="playbackSpeed" aria-label="Playback speed" value={speed} onChange={e=>setSpeed(Number(e.target.value))}><option value={1}>1×</option><option value={4}>4×</option></Select></label></div>
