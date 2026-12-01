@@ -11,7 +11,7 @@ const day:Day={
   "clean": "Use a supplied small domain-specific dynamics ensemble to plan candidate action sequences.",
   "wrench": "Model predictions disagree on unseen ice. Penalize uncertainty, not just predicted travel time.",
   "carry": "Replace Day 10 known dynamics with a learned model.",
-  "source": "https://www.td-mpc2.com/",
+  "source": "https://arxiv.org/abs/2310.16828",
   "sourceName": "Hansen et al. · TD-MPC2",
   "live": false,
   "release": "2026-12-22"

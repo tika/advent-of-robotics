@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { days, type Day } from './curriculum/manifest'
 import { readSaved, type Progress } from './lib/progress'
 import CalendarPage from './pages/CalendarPage'
@@ -19,6 +19,8 @@ export default function App(){
  const match=route.match(/^#door\/(\d+)$/)
  const dossier:Day|undefined=match?days.find(d=>d.n===Number(match[1])):undefined
  const isPlay=route==='#day/1'
+ const wasPlaying=useRef(isPlay)
+ useEffect(()=>{if(wasPlaying.current&&!isPlay)document.querySelector<HTMLAnchorElement>('.door[href="#day/1"]')?.focus();wasPlaying.current=isPlay},[isPlay])
  useEffect(()=>{const fn=()=>{setRoute(location.hash);window.scrollTo(0,0)};window.addEventListener('hashchange',fn);return()=>window.removeEventListener('hashchange',fn)},[])
  useEffect(()=>{try{localStorage.setItem('aor-progress-v1',JSON.stringify(saved))}catch{/* Browsers without storage can still play. */}},[saved])
  useEffect(()=>roundSelection(),[])

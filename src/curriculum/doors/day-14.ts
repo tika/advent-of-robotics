@@ -11,7 +11,7 @@ const day:Day={
   "clean": "Allocate ground reaction forces with a provided compact QP builder at 25 Hz.",
   "wrench": "One roof patch has lower friction. Respect friction cones or slide.",
   "carry": "Replace heuristic balance with constrained centroidal control.",
-  "source": "https://dspace.mit.edu/handle/1721.1/138295",
+  "source": "https://dspace.mit.edu/handle/1721.1/138000",
   "sourceName": "Di Carlo et al. · convex MPC",
   "live": false,
   "release": "2026-12-14"

@@ -11,7 +11,7 @@ const day:Day={
   "clean": "Use Day 22 domain-model rollouts to rank short action chunks in a focused manipulation scene.",
   "wrench": "Replan when ensemble disagreement rises; do not assume a general pretrained humanoid world model exists.",
   "carry": "Connect predicted futures, action chunks and your safety filter.",
-  "source": "https://world-models.github.io/",
+  "source": "https://worldmodels.github.io/",
   "sourceName": "Ha & Schmidhuber · World Models",
   "live": false,
   "release": "2026-12-23"

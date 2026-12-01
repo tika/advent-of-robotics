@@ -11,8 +11,8 @@ const day:Day={
   "clean": "Use deterministic pinhole projections and tag corners to close the visual loop.",
   "wrench": "Depth becomes noisy and a tag disappears briefly. Keep motion bounded.",
   "carry": "Connect image error to the arm Jacobian from Day 2.",
-  "source": "https://www-cvr.ai.uiuc.edu/vis/robotics/",
-  "sourceName": "Hutchinson et al. · visual servoing",
+  "source": "https://faculty.cc.gatech.edu/~seth/ResPages/pdfs/ChaHut06.pdf",
+  "sourceName": "Chaumette & Hutchinson · visual servo control",
   "live": false,
   "release": "2026-12-09"
 }

@@ -9,7 +9,7 @@ app.use((req,res,next)=>{
   res.setHeader('X-Frame-Options','SAMEORIGIN')
   res.setHeader('Referrer-Policy','no-referrer')
   res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=(), payment=()')
-  res.setHeader('Content-Security-Policy',req.path==='/sandbox.html'?"default-src 'none'; script-src 'self' blob: 'unsafe-eval'; connect-src 'self'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'")
+  res.setHeader('Content-Security-Policy',req.path==='/sandbox.html'?"default-src 'none'; script-src 'self' blob: 'unsafe-eval'; connect-src 'self'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; frame-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'")
   if(req.path.startsWith('/pyodide/')||req.path==='/controller-worker.js')res.setHeader('Access-Control-Allow-Origin','*')
   next()
 })
