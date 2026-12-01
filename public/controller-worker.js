@@ -1,7 +1,7 @@
 let py;
 const guard = `
 import ast, math, operator
-tree = ast.parse(source)
+tree = ast.parse(source, filename='controller.py')
 allowed = (ast.Module, ast.FunctionDef, ast.arguments, ast.arg, ast.Return, ast.Assign, ast.AugAssign, ast.AnnAssign, ast.Expr, ast.If, ast.IfExp, ast.Compare, ast.BoolOp, ast.BinOp, ast.UnaryOp, ast.Name, ast.Load, ast.Store, ast.Constant, ast.Subscript, ast.Dict, ast.List, ast.Tuple, ast.Call, ast.keyword, ast.Global, ast.For, ast.While, ast.Break, ast.Continue, ast.Pass, ast.Attribute, ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv, ast.Mod, ast.Pow, ast.USub, ast.UAdd, ast.Not, ast.And, ast.Or, ast.Eq, ast.NotEq, ast.Lt, ast.LtE, ast.Gt, ast.GtE)
 safe = dict(min=min, max=max, abs=abs, float=float, int=int, range=range, len=len, round=round, sin=math.sin, cos=math.cos, sqrt=math.sqrt, exp=math.exp, pi=math.pi)
 functions = {n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
@@ -62,5 +62,10 @@ self.onmessage=async e=>{
       if(typeof value!=='number'||!Number.isFinite(value))throw new Error('Return a finite torque.');
       self.postMessage({id:m.id,value});
     }
-  } catch(error){self.postMessage({id:m.id,error:String(error.message||error).slice(-1600)})}
+  } catch(error){
+    const message=String(error.message||error)
+    const detail=message.split('\n').reverse().find(line=>/^[A-Za-z]+Error:/.test(line.trim()))?.trim()||'Controller failed. Edit and run again.'
+    const location=[...message.matchAll(/File "controller.py", line (\d+)/g)].at(-1)?.[1]
+    self.postMessage({id:m.id,error:(location?'controller.py:'+location+' · ':'')+detail.slice(0,500)})
+  }
 };

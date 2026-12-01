@@ -3,8 +3,8 @@ import { TARGETS, type Frame } from '../physics'
 type Outcome = { passed: boolean; hits: number; settled: number[] }
 export function runFeedback(frames: Frame[], outcome: Outcome, part: number): string {
   if (outcome.passed) return part === 1
-    ? 'Three deliveries sorted. Clean-world star earned. Now try the heavy parcel in Part 2.'
-    : 'Three deliveries sorted, despite the heavy parcel. Try another seed or use less motor effort.'
+    ? 'Three deliveries sorted. Hinge Servo fitted to your sleigh.'
+    : 'Three deliveries sorted, despite the heavy parcel.'
   if (outcome.hits) return `The gate hit a hard stop ${outcome.hits} time${outcome.hits === 1 ? '' : 's'}. Check the trace before and after the first overshoot.`
   let crossings = 0
   for (let stage = 0; stage < 3; stage++) {
@@ -26,5 +26,5 @@ export function runFeedback(frames: Frame[], outcome: Outcome, part: number): st
   }
   const late = outcome.settled.findIndex(time => time >= 1.5)
   if (late >= 0) return `The ${Math.round(TARGETS[late] * 180 / Math.PI)}° delivery missed its 1.5s settling window. Inspect that turn: slow arrival, or motion after arrival?`
-  return 'The gate entered each target window but did not hold the final delivery. Inspect the last part of the trace.'
+  return 'The gate left a target after arriving. Keep holding until the next delivery.'
 }

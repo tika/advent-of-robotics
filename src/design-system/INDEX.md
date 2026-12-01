@@ -9,5 +9,6 @@ Pages compose molecules and primitives. Molecules import only primitives; primit
 - `primitives/MathText`: Computer Modern/KaTeX, local fonts, trust disabled.
 - `molecules/Equation`: tappable math with In words, Origin, Reference.
 - `molecules/MissionDoor`: calendar navigation card with explicit play/preview state.
+- `molecules/SleighWorkshop`: generated workshop art and physically placed collectible fittings.
 
-Raw colors live only in `tokens.css`. Everywhere else uses semantic roles. Maple Mono is self-hosted. `npm run lint` checks import direction, raw colors, primitive use and shared control sizing.
+Eight color roles live only in `tokens.css`. Everywhere else uses semantic roles. Maple Mono is self-hosted. `npm run lint` checks import direction, raw colors, primitive use and shared control sizing.
