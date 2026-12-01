@@ -9,6 +9,13 @@ test('pure proportional starter needs improvement',()=>{
  const w=createWorld();while(w.frame.t<9-DT/2){const o=observation(w);advance(w,4*(o.target-o.angle))}
  assert.equal(result(w).passed,false)
 })
+test('one bounded PID policy can pass every loaded seed without seed access',()=>{
+ for(let seed=1;seed<=5;seed++){
+  const w=createWorld(2,seed);let integral=0
+  while(w.frame.t<9-DT/2){const o=observation(w),error=o.target-o.angle;integral=Math.max(-0.4,Math.min(0.4,integral+error*DT));advance(w,28*error-1.5*o.velocity+4*integral)}
+  assert.equal(result(w).passed,true,`seed ${seed}`)
+ }
+})
 test('world is reproducible, clamped and finite; rejects malformed outputs',()=>{
  assert.deepEqual(baseline(2,4),baseline(2,4))
  assert.notDeepEqual(baseline(2,1),baseline(2,4))
