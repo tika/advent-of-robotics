@@ -7,6 +7,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 // Match production's self-hosted runtime in both local Vite modes.
 function pythonRuntime(): Plugin {
   const middleware = (req: IncomingMessage, res: ServerResponse, next:()=>void) => {
+    if(req.url?.split('?')[0]==='/controller-worker.js')res.setHeader('Access-Control-Allow-Origin','*')
     const file=req.url?.split('?')[0]?.replace(/^\/pyodide\//,'')
     const types:Record<string,string>={'pyodide.js':'text/javascript','pyodide.asm.js':'text/javascript','pyodide.asm.wasm':'application/wasm','python_stdlib.zip':'application/zip','pyodide-lock.json':'application/json'}
     if(!req.url?.startsWith('/pyodide/')||!file||!types[file])return next()
