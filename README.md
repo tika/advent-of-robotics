@@ -4,7 +4,7 @@ A rugged Christmas robotics calendar. Day 1 is a playable Python control lab; do
 
 ## Run
 
-Node 24+ (the account store uses built-in SQLite).
+Node 24+ (local runs use built-in SQLite; production uses Cloudflare D1).
 
 ```sh
 npm ci
@@ -12,17 +12,27 @@ npm run build
 npm start
 ```
 
-`PORT` defaults to 3000. The production server serves the compiled app and pinned, self-hosted Pyodide runtime. Guest play needs no account, GPU or cloud execution. GitHub sign-in uses the server’s SQLite store. Maple Mono and Computer Modern math fonts are self-hosted.
+`PORT` defaults to 3000. The local server serves the compiled app and pinned, self-hosted Pyodide runtime. Guest play needs no account, GPU or cloud execution. GitHub sign-in stores accounts in SQLite (D1 in production). Maple Mono and Computer Modern math fonts are self-hosted.
 
 ## GitHub accounts
 
 Register an OAuth App at https://github.com/settings/applications/new. Set its callback to `PUBLIC_URL/auth/github/callback`, copy `.env.example` to `.env.local`, and fill in `PUBLIC_URL`, `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`. Restart `npm start` after changing configuration. Without credentials the GitHub button is disabled; guest play still works.
 
-Hosted callback: `https://advent-of-robotics--yiy4ph87.preview.devinapps.com/auth/github/callback`.
+Production callback: `https://advent.capon.io/auth/github/callback`.
 
-The server uses authorization-code OAuth with state and PKCE, requests public identity only, and stores no GitHub access token. A 30-day HTTP-only session identifies each account; HTTPS uses secure `__Host-` cookies. Parts, best scores and the draft are stored in `.data/accounts.sqlite` (or `DATABASE_PATH`). Keep that directory on persistent storage and back it up; this Devin App currently lives on its managing session’s VM. Guest work merges on sign-in; failed sync is cached per account, never copied into a different account. JSON mutation routes require an exact same-origin request.
+The server uses authorization-code OAuth with state and PKCE, requests public identity only, and stores no GitHub access token. A 30-day HTTP-only session identifies each account; HTTPS uses secure `__Host-` cookies. Parts, best scores and the draft are stored in the `Accounts` D1 database in production, and locally in `.data/accounts.sqlite` (or `DATABASE_PATH`). The schema lives in `migrations/`. Guest work merges on sign-in; failed sync is cached per account, never copied into a different account. JSON mutation routes require an exact same-origin request.
 
 Doors release at 00:00 UTC, December 1–25, 2026. Earn both parts to advance, with completed doors remaining replayable. Only Day 1 currently has a simulator; other released doors remain explicit previews.
+
+## Deploy
+
+`alchemy.run.ts` declares the Cloudflare stack: the `Site` Worker on `advent.capon.io`, its static assets (`dist/`, including the Pyodide runtime and `_headers` security rules from `shared/headers.mjs`) and the `Accounts` D1 database. Static files are served by Cloudflare's asset layer; only `/api/*` and `/auth/*` run `worker/index.mjs`.
+
+```sh
+CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… GITHUB_CLIENT_ID=… GITHUB_CLIENT_SECRET=… npm run deploy
+```
+
+Alchemy state lives in the `advent-of-robotics-state` Worker in the same Cloudflare account, so any machine with those credentials can deploy.
 
 ## Day 1 mechanics
 

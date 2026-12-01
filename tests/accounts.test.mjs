@@ -1,18 +1,17 @@
 import {test,before,after} from 'node:test'
-import {http,HttpResponse,passthrough} from 'msw'
+import {http,HttpResponse} from 'msw'
 import {setupServer} from 'msw/node'
 import assert from 'node:assert/strict'
-import express from 'express'
 import {mkdtempSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {createStore} from '../server/store.mjs'
+import {sqliteD1} from '../server/sqlite-d1.mjs'
 import {accountRoutes} from '../server/accounts.mjs'
 import {releasedDay,activeDay,doorAccess,emptyProgress,mergeProgress,validateProgress} from '../shared/progress.mjs'
 
 const calls=[]
 const github=setupServer(
- http.all(/http:\/\/127\.0\.0\.1:\d+\//,()=>passthrough()),
  http.post('https://github.com/login/oauth/access_token',async({request})=>{calls.push(await request.text());return HttpResponse.json({access_token:'only-for-this-network-fixture'})}),
  http.get('https://api.github.com/user',()=>{calls.push('profile');return HttpResponse.json({id:123,login:'workshop-elf'})})
 )
@@ -46,35 +45,34 @@ test('progress merging is monotonic, sequential, live-only and date-gated',()=>{
  assert.ok(validateProgress(one));assert.ok(!validateProgress({...one,code:'x'.repeat(12001)}))
  assert.ok(!validateProgress({...one,best:{1:true}}));assert.ok(!validateProgress({...one,best:{'__proto__':500,51:1}}))
 })
-test('SQLite survives reopening, isolates accounts, expires sessions and consumes OAuth state once',()=>{
+test('SQLite survives reopening, isolates accounts, expires sessions and consumes OAuth state once',async()=>{
  const dir=mkdtempSync(join(tmpdir(),'robotics-accounts-')),file=join(dir,'accounts.sqlite')
- let store=createStore(file)
+ let db=sqliteD1(file),store=createStore(db)
  try{
-  store.signIn({id:1,login:'elf'},'secret-one',1000)
-  store.signIn({id:2,login:'robot'},'secret-two',1000)
-  store.save(1,{parts:[1],best:{1:748},code:'def step(obs, dt): return 0'},1)
-  store.beginOAuth('state','verifier','/#day/1',1000)
-  assert.equal(store.consumeOAuth('state',1001).verifier,'verifier')
-  assert.equal(store.consumeOAuth('state',1002),undefined)
-  store.beginOAuth('expired','verifier','/',1000)
-  assert.equal(store.consumeOAuth('expired',602000),undefined)
-  store.close();store=createStore(file)
-  assert.deepEqual(store.session('secret-one',1001).progress.parts,[1])
-  assert.deepEqual(store.session('secret-two',1001).progress.parts,[])
-  assert.equal(store.session('bad-token',1001),null)
-  assert.equal(store.session('secret-one',31*86400000),null)
-  store.signOut('secret-two');assert.equal(store.session('secret-two',1002),null)
- }finally{store.close();rmSync(dir,{recursive:true,force:true})}
+  await store.signIn({id:1,login:'elf'},'secret-one',1000)
+  await store.signIn({id:2,login:'robot'},'secret-two',1000)
+  await store.save(1,{parts:[1],best:{1:748},code:'def step(obs, dt): return 0'},1)
+  await store.beginOAuth('state','verifier','/#day/1',1000)
+  assert.equal((await store.consumeOAuth('state',1001)).verifier,'verifier')
+  assert.equal(await store.consumeOAuth('state',1002),undefined)
+  await store.beginOAuth('expired','verifier','/',1000)
+  assert.equal(await store.consumeOAuth('expired',602000),undefined)
+  db.close();db=sqliteD1(file);store=createStore(db)
+  assert.deepEqual((await store.session('secret-one',1001)).progress.parts,[1])
+  assert.deepEqual((await store.session('secret-two',1001)).progress.parts,[])
+  assert.equal(await store.session('bad-token',1001),null)
+  assert.equal(await store.session('secret-one',31*86400000),null)
+  await store.signOut('secret-two');assert.equal(await store.session('secret-two',1002),null)
+  const saves=await Promise.all([store.save(1,{parts:[1,2],best:{2:674},code:'a'},1),store.save(1,{parts:[],best:{1:900},code:'b'},1)])
+  assert.ok(saves.length===2);const merged=(await store.session('secret-one',1001)).progress
+  assert.deepEqual(merged.parts,[1,2]);assert.equal(merged.best[1],900);assert.equal(merged.best[2],674)
+ }finally{db.close();rmSync(dir,{recursive:true,force:true})}
 })
 
 test('GitHub OAuth uses PKCE/state, public identity only, isolated sessions and CSRF protection',async()=>{
- const store=createStore(':memory:'),app=express()
- let base
- const listener=app.listen(0,'127.0.0.1')
- await new Promise(resolve=>listener.once('listening',resolve))
- base=`http://127.0.0.1:${listener.address().port}`
- app.use(accountRoutes({store,publicUrl:base,clientId:'test-client',clientSecret:'test-secret',now:()=>Date.parse('2026-12-01')}))
- const request=(path,options={})=>fetch(base+path,{redirect:'manual',...options})
+ const db=sqliteD1(':memory:'),store=createStore(db),base='http://advent.test'
+ const handle=accountRoutes({store,publicUrl:base,clientId:'test-client',clientSecret:'test-secret',now:()=>Date.parse('2026-12-01')})
+ const request=(path,options={})=>handle(new Request(base+path,options))
  try{
   const start=await request('/auth/github?returnTo=day1'),authorize=new URL(start.headers.get('location'))
   const state=authorize.searchParams.get('state'),stateCookie=start.headers.get('set-cookie').split(';')[0]
@@ -102,5 +100,5 @@ test('GitHub OAuth uses PKCE/state, public identity only, isolated sessions and 
   const another=await (await request('/api/session')).json();assert.equal(another.user,undefined)
   await request('/auth/logout',{method:'POST',headers:mutation.headers,body:'{}'})
   assert.equal((await(await request('/api/session',{headers:{Cookie:sessionCookie}})).json()).user,undefined)
- }finally{await new Promise(resolve=>listener.close(resolve));store.close()}
+ }finally{db.close()}
 })

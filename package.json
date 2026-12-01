@@ -1,32 +1,37 @@
 {
   "name": "advent-of-robotics",
   "private": true,
-  "engines": {"node": ">=24"},
+  "engines": {
+    "node": ">=24"
+  },
   "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/prepare-assets.mjs",
     "lint": "oxlint && node scripts/lint-design-system.mjs",
     "preview": "vite preview",
     "start": "node --env-file-if-exists=.env.local server.mjs",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "deploy": "npm run build && alchemy deploy --stage prod"
   },
   "dependencies": {
     "@fontsource/maple-mono": "^5.2.5",
-    "express": "^5.1.0",
     "katex": "^0.18.2",
     "pyodide": "^0.27.7",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@alchemy.run/cloudflare": "^2.0.0-beta.87",
     "@interfere/landmines": "^0.4.0",
     "@types/katex": "^0.16.7",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "alchemy": "^2.0.0-beta.87",
+    "effect": "^4.1.7",
     "msw": "^2.12.7",
     "outtrue": "^0.5.0",
     "oxlint": "^1.94.0",
