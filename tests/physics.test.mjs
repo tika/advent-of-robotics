@@ -12,7 +12,7 @@ test('pure proportional starter needs improvement',()=>{
 test('one bounded PID policy can pass every loaded seed without seed access',()=>{
  for(let seed=1;seed<=20;seed++){
   const w=createWorld(2,seed);let integral=0
-  while(w.frame.t<9-DT/2){const o=observation(w),error=o.target-o.angle;integral=Math.max(-0.4,Math.min(0.4,integral+error*DT));advance(w,48*error-4*o.velocity+4*integral)}
+  while(w.frame.t<9-DT/2){const o=observation(w),error=o.target-o.angle;if(Math.abs(error)<.08)integral=Math.max(-0.4,Math.min(0.4,integral+error*DT));advance(w,32*error-3*o.velocity+100*integral)}
   assert.equal(result(w).passed,true,`seed ${seed}`)
  }
 })
@@ -35,4 +35,12 @@ test('leaving an early target revokes its settled time instead of enabling pre-p
  assert.ok(w.settled[0]<1.5)
  w.frame.q=1.4;advance(w,0)
  assert.equal(w.settled[0],3);assert.equal(w.stable[0],0)
+})
+test('static friction stops sub-band velocity rather than allowing unforced drift',()=>{
+ const w=createWorld(2,1);w.frame.dq=.005
+ const q=w.frame.q;advance(w,.92)
+ assert.equal(w.frame.dq,0);assert.equal(w.frame.q,q)
+})
+test('the previously passing high-gain PD shortcut fails the loaded tolerance',()=>{
+ for(let seed=1;seed<=20;seed++){const w=createWorld(2,seed);while(w.frame.t<9-DT/2){const o=observation(w);advance(w,64*(o.target-o.angle)-6.2*o.velocity)}assert.equal(result(w).passed,false)}
 })
