@@ -4,6 +4,7 @@ import { Controller } from '../controller'
 import { advance, baseline, createWorld, DT, observation, result, type Frame } from '../physics'
 import type { Progress } from '../lib/progress'
 import { runFeedback } from '../lib/runFeedback'
+import { validationSeeds } from '../lib/validationSeeds'
 import GateCanvas from '../components/GateCanvas'
 import Button from '../design-system/primitives/Button'
 import Select from '../design-system/primitives/Select'
@@ -31,7 +32,7 @@ export default function GiftGatePage({saved,onWin}:{saved:Progress;onWin:(part:n
  function stop(){runId.current++;stopped.current=true;controller.current?.stop();setBusy(false);setStatus('Run stopped. Your code is safe to edit.');}
  async function run(auditAll=part===2){
    if(busy)return
-   const id=++runId.current,seeds=auditAll?Array.from(crypto.getRandomValues(new Uint32Array(5)),n=>6+n%1000000):[seed]
+   const id=++runId.current,seeds=auditAll?validationSeeds():[seed]
    stopped.current=false;setBusy(true);setAudit(null);setOutcome(null);setFrames([]);setFrame(createWorld(part,seed).frame);trace.current=[]
    const results:{seed:number;passed:boolean;score:number}[]=[]
    let c:Controller|null=null
