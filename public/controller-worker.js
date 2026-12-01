@@ -64,7 +64,7 @@ self.onmessage=async e=>{
     }
   } catch(error){
     const message=String(error.message||error)
-    const detail=message.split('\n').reverse().find(line=>/^[A-Za-z]+Error:/.test(line.trim()))?.trim()||'Controller failed. Edit and run again.'
+    const detail=message.split('\n').reverse().find(line=>/^[A-Za-z]+Error:/.test(line.trim()))?.trim()||message.split('\n').at(-1)?.trim()||'Controller failed. Edit and run again.'
     const location=[...message.matchAll(/File "controller.py", line (\d+)/g)].at(-1)?.[1]
     self.postMessage({id:m.id,error:(location?'controller.py:'+location+' · ':'')+detail.slice(0,500)})
   }
