@@ -77,7 +77,7 @@ export default function GiftGatePage({saved,onWin,onCodeChange}:{saved:Progress;
   <div className="play-heading"><div><a className="back-link" href="#">← Calendar</a><h1>01 <span>/</span> The Gift-Chute Gate</h1></div><div className="part-switch" role="group" aria-label="Challenge part"><Button variant="tab" selected={part===1} disabled={busy} onClick={()=>changePart(1)}>1 · Clean world</Button><Button variant="tab" selected={part===2} disabled={busy||!saved.parts.includes(1)} title={saved.parts.includes(1)?undefined:'Fit the Hinge Servo first.'} onClick={()=>changePart(2)}>2 · Heavy parcel</Button></div></div>
   <div className="lab-grid">
    <section className="simulation-panel" aria-label="Task and robot simulation">
-    <div className="task-copy"><p className="story">{part===1?day.brief:day.wrench}</p><div className="task-title"><h2>Sort three deliveries.</h2><span className="reward-label">{saved.parts.includes(part)?'✓ Fitted':'Earn'} · {reward}</span></div>
+    <div className="task-copy"><div className="story">{(part===1?day.brief:day.wrench).split('\n\n').map(p=><p key={p}>{p}</p>)}</div><div className="task-title"><h2>Fill three bins.</h2><span className="reward-label">{saved.parts.includes(part)?'✓ Fitted':'Earn'} · {reward}</span></div>
      <p>Turn to <strong>30° → 90° → 45°</strong>. Arrive within <strong>1.5s</strong> and hold until the next turn. Stay within <strong>±{part===1?'1':'0.25'}°</strong>. No hard-stop hits.</p>
      {part===2&&<p className="load-note">One controller has to pass all five loads.</p>}
     </div>
