@@ -28,24 +28,31 @@ export default function GiftSorter({frame,frames,running,tolerance,part,preview,
  frame:Frame;frames:Frame[];running:boolean;tolerance:number;part:number;preview:boolean;speed:number;onSpeedChange:(speed:number)=>void
 }){
  const id=useId(),demo=useMemo(()=>starterPreview(part),[part])
- const [clock,setClock]=useState(0),[replay,setReplay]=useState(0)
+ const [clock,setClock]=useState({key:'',time:0}),[replay,setReplay]=useState(0)
  const playbackSpeed=useRef(speed)
  useEffect(()=>{playbackSpeed.current=speed},[speed])
  const [reducedMotion,setReducedMotion]=useState(()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+ const finished=frame.t>=8.99,phase=preview?'preview':!running&&finished?'outro':'run'
+ const playbackKey=`${part}-${replay}-${phase}`,duration=preview?9.9:phase==='outro'?.9:0
  useEffect(()=>{const query=window.matchMedia('(prefers-reduced-motion: reduce)'),change=()=>setReducedMotion(query.matches);query.addEventListener('change',change);return()=>query.removeEventListener('change',change)},[])
  useEffect(()=>{
   // Only the initial starter demonstration and the final parcel's flight need
   // a clock of their own. During a run the physics frame is the only clock.
-  const duration=preview?9.9:(!running&&frame.t>=8.99 ? .9 : 0)
-  setClock(reducedMotion?duration:0)
-  if(!duration||reducedMotion)return
-  let request=0,previous=performance.now(),elapsed=0
-  const tick=(now:number)=>{elapsed=Math.min(duration,elapsed+(now-previous)/1000*playbackSpeed.current);previous=now;setClock(elapsed);if(elapsed<duration)request=requestAnimationFrame(tick)}
+  if(reducedMotion)return
+  let request=0,previous:number|undefined,elapsed=0
+  const tick=(now:number)=>{
+   // RAF's timestamp can precede the wall-clock time of effect setup. Start
+   // the clock on its first callback rather than indexing before frame zero.
+   if(previous!==undefined)elapsed=Math.min(duration,elapsed+Math.max(0,now-previous)/1000*playbackSpeed.current)
+   previous=now;setClock({key:playbackKey,time:elapsed})
+   if(elapsed<duration)request=requestAnimationFrame(tick)
+  }
   request=requestAnimationFrame(tick)
   return()=>cancelAnimationFrame(request)
- },[preview,replay,part,running,frame.t>=8.99,reducedMotion])
- const time=preview?clock:frame.t+clock
- const shown=preview?demo[Math.min(demo.length-1,Math.floor(time*120))]:frame
+ },[duration,playbackKey,reducedMotion])
+ const elapsed=reducedMotion?duration:clock.key===playbackKey?clock.time:0
+ const time=preview?elapsed:frame.t+(phase==='outro'?elapsed:0)
+ const shown=preview?demo[Math.max(0,Math.min(demo.length-1,Math.floor(time*120)))]:frame
  const history=preview?demo:frames
  const results=useMemo(()=>deliveries(history,tolerance),[history,tolerance])
  const stage=Math.min(2,Math.floor(time/3)),done=time>=9.85
