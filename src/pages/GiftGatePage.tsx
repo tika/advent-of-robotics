@@ -41,7 +41,7 @@ export default function GiftGatePage({saved,onWin}:{saved:Progress;onWin:(part:n
   setPart(next);setOutcome(null);setAudit(null);setFrames([]);trace.current=[];setFrame(createWorld(next).frame);setEdited(false)
   setStatus(next===1?'Run the starter. Watch the first turn.':'Same gate. Heavier parcel. Your controller faces five unknown loads.')
  }
- function showRun(r:AuditRun,index:number){setShownLoad(index+1);setShownSeed(r.seed);setFrame(r.frame);setFrames(r.frames);trace.current=r.frames;setOutcome(r.outcome)}
+ function showRun(r:AuditRun,index:number){setShownLoad(index+1);setShownSeed(r.seed);setFrame(r.frame);setFrames(r.frames);trace.current=r.frames;setOutcome(r.outcome);setStatus(`Load ${index+1} · ${runFeedback(r.frames,r.outcome,part)}`)}
  async function run(){
   if(busy)return
   const id=++runId.current,seeds=part===2?validationSeeds():[1]
