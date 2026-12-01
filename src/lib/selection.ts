@@ -1,7 +1,7 @@
 // Browsers can't round ::selection, and KaTeX splits it into boxes of uneven height,
 // so with a fine pointer the selection is drawn as one rounded shape per line instead.
 // Text on filled surfaces keeps the native selection: a multiplied tint would hide it.
-const SKIP = '.katex-mathml, .sr-only, .site-header, .ds-button, .ds-dialog, input, textarea, select';
+const SKIP = '.katex-mathml, .sr-only, .site-header, .ds-button:not([data-variant="equation"]), .ds-dialog, input, textarea, select';
 const GAP = 12;
 const PAD = 2;
 

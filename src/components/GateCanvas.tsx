@@ -1,7 +1,8 @@
-import {useEffect,useRef} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import type {Frame} from '../physics'
 export default function GateCanvas({frame,frames,running,tolerance}:{frame:Frame;frames:Frame[];running:boolean;tolerance:number}){
- const ref=useRef<HTMLCanvasElement>(null)
+ const ref=useRef<HTMLCanvasElement>(null),[fontsLoaded,setFontsLoaded]=useState(false)
+ useEffect(()=>{let live=true;void document.fonts.ready.then(()=>{if(live)setFontsLoaded(true)});return()=>{live=false}},[])
  useEffect(()=>{
   const c=ref.current,ctx=c?.getContext('2d');if(!c||!ctx)return
   const style=getComputedStyle(document.documentElement),role=(n:string)=>style.getPropertyValue(n).trim()
@@ -23,7 +24,7 @@ export default function GateCanvas({frame,frames,running,tolerance}:{frame:Frame
   for(let i=0;i<3;i++){const x=48+i*81+(running?frame.t*43%42:0);rect(x,232,34,34,3,i%2?red:gold);line(x+17,232,x+17,266,fg,3);line(x,249,x+34,249,fg,3)}
   ctx.strokeStyle=border;ctx.lineWidth=1;ctx.setLineDash([3,6]);ctx.beginPath();ctx.arc(ox,oy,len,-1.95,.12);ctx.stroke();ctx.setLineDash([])
   for(const [i,a] of [Math.PI/6,Math.PI/2,Math.PI/4].entries()){
-   const x=ox+Math.cos(a)*220,y=oy-Math.sin(a)*220
+   const x=i===1?ox-70:ox+Math.cos(a)*220,y=i===1?100:oy-Math.sin(a)*220
    rect(x-30,y-17,60,34,5,i===frame.stage?green:surface,i===frame.stage?green:border)
    ctx.fillStyle=i===frame.stage?bg:muted;ctx.font='15px '+role('--font-math');ctx.textAlign='center';ctx.fillText(['30°','90°','45°'][i],x,y+5)
   }
@@ -39,6 +40,6 @@ export default function GateCanvas({frame,frames,running,tolerance}:{frame:Frame
   for(const [key,color] of [['target',gold],['q',green]] as const){ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.beginPath();frames.forEach((f,i)=>{const x=plot.x+f.t/9*plot.w,y=plot.y+plot.h-f[key]/1.95*plot.h;if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y)});ctx.stroke()}
   let hits=0
   for(const f of frames){if(f.hits>hits){const x=plot.x+f.t/9*plot.w;line(x,plot.y,x,plot.y+plot.h,red,2);hits=f.hits}}
- },[frame,frames,running,tolerance])
+ },[frame,frames,running,tolerance,fontsLoaded])
  return <canvas ref={ref} className="gate-canvas" aria-label={`Gift gate angle ${(frame.q*180/Math.PI).toFixed(1)} degrees; target ${(frame.target*180/Math.PI).toFixed(0)} degrees; ${frame.hits} hard-stop hits`}/>
 }
