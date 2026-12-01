@@ -9,6 +9,7 @@ import Button from '../design-system/primitives/Button'
 import Select from '../design-system/primitives/Select'
 import CodeEditor from '../design-system/primitives/CodeEditor'
 import Equation from '../design-system/molecules/Equation'
+import ElfBuddy from '../design-system/molecules/ElfBuddy'
 import {STARTER} from '../../shared/progress.mjs'
 type RunResult=ReturnType<typeof result>
 type AuditRun={passed:boolean;score:number;seed:number;frame:Frame;frames:Frame[];outcome:RunResult}
@@ -79,8 +80,8 @@ export default function GiftGatePage({saved,onWin,onCodeChange}:{saved:Progress;
      <p>Turn to <strong>30° → 90° → 45°</strong>. Arrive within <strong>1.5s</strong> and hold until the next turn. Stay within <strong>±{part===1?'1':'0.25'}°</strong>. No hard-stop hits.</p>
      {part===2&&<p className="load-note">Unknown gravity, stiction and delayed sensors. Pass five loads with one controller.</p>}
     </div>
-    <div className="sim-tools"><span>GIFT SORTER / TOP VIEW</span><label>Speed <Select id="playback-speed" name="playbackSpeed" aria-label="Playback speed" value={speed} onChange={e=>setSpeed(Number(e.target.value))}><option value={1}>1×</option><option value={4}>4×</option></Select></label></div>
-    <GateCanvas frame={frame} frames={frames} running={busy} tolerance={part===1?1:.25}/>
+    <div className="sim-tools"><ElfBuddy mood={busy?'think':passed?'cheer':outcome||audit?'oops':'idle'}/><label>Speed <Select id="playback-speed" name="playbackSpeed" aria-label="Playback speed" value={speed} onChange={e=>setSpeed(Number(e.target.value))}><option value={1}>1×</option><option value={4}>4×</option></Select></label></div>
+    <GateCanvas frame={frame} frames={frames} tolerance={part===1?1:.25}/>
     <div className="telemetry"><span>ANGLE <strong>{(frame.q*180/Math.PI).toFixed(1)}°</strong></span><span>TORQUE <strong>{frame.torque.toFixed(2)} <small>N·m</small></strong></span><span>HITS <strong>{frame.hits}</strong></span></div>
     <div className="help-row"><details><summary>Physics & reading</summary><div className="physics-note"><Equation tex={String.raw`I\ddot{\theta}=\tau-b\dot{\theta}-\tau_{\mathrm{load}}-\tau_{\mathrm{friction}}`} words="Motor torque accelerates the hinge. Damping, gravity and friction resist it." origin="Newton’s second law for rotation: torque equals inertia times angular acceleration." reference="Modern Robotics · rigid-body dynamics" href="https://modernrobotics.northwestern.edu/nu-gm-book-resource/8-2-dynamics-of-a-single-rigid-body-part-1-of-2/"/><p>Targets change every 3s. Python receives sensors only. Globals persist per load. Restricted Python: no imports or I/O.</p></div></details></div>
    </section>
@@ -88,7 +89,7 @@ export default function GiftGatePage({saved,onWin,onCodeChange}:{saved:Progress;
     <div className="panel-bar"><span>controller.py <span className="muted">/ Python</span></span><Button disabled={busy} onClick={()=>{setCode(STARTER);setEdited(true);setStatus('Starter restored. Previous run remains below.')}}>Reset</Button></div>
     <div className="sensor-reference"><code>obs["angle"] · obs["velocity"] · obs["target"] · obs["time"]</code><span>rad · rad/s · rad · s &nbsp; / &nbsp; dt = 1/120 s</span></div>
     <CodeEditor value={code} onValueChange={value=>{setCode(value);setEdited(true)}} onRun={()=>void run()} disabled={busy}/>
-    <div className="editor-actions"><span>Local Python. No setup.</span>{busy?<Button variant="danger" onClick={stop}>■ Stop</Button>:<Button variant="primary" onClick={()=>void run()}>▶ {part===2?'Test five loads':'Run'} <kbd>⌃ ↵</kbd></Button>}</div>
+    <div className="editor-actions">{busy?<Button variant="danger" onClick={stop}>■ Stop</Button>:<Button variant="primary" onClick={()=>void run()}>▶ {part===2?'Test five loads':'Run'} <kbd>⌃ ↵</kbd></Button>}</div>
    </section>
   </div>
   <div className={`run-console ${passed?'console-success':''}`} role="status" aria-live="polite"><span>{edited&&outcome?'Previous run · ':''}{status}</span>{part===1&&passed&&!busy&&<Button variant="primary" onClick={()=>changePart(2)}>Fit the damper →</Button>}</div>

@@ -4,6 +4,7 @@ import type {Progress} from '../lib/progress'
 import Button from '../design-system/primitives/Button'
 import MissionDoor from '../design-system/molecules/MissionDoor'
 import SleighWorkshop from '../design-system/molecules/SleighWorkshop'
+import {dayArt} from '../lib/dayArt'
 export default function CalendarPage({saved,released,play,onDossier}:{saved:Progress;released:number;play:()=>void;onDossier:(day:Day)=>void}){
  const next=days[Math.min(activeDay(saved.parts),released||1,25)-1]
  return <main className="calendar-page">
@@ -13,8 +14,8 @@ export default function CalendarPage({saved,released,play,onDossier}:{saved:Prog
   </section>
   <section id="calendar" aria-label="Advent calendar">
    <div className="section-heading"><h2>The workshop doors</h2><span>{saved.parts.length} / 50 parts fitted</span></div>
-   <div className="calendar-grid">{days.map(d=><MissionDoor key={d.n} number={d.n} title={d.title} concept={d.concept} live={d.live} lockReason={doorAccess(d.n,saved.parts,released)} collected={Number(saved.parts.includes(d.n*2-1))+Number(saved.parts.includes(d.n*2))} onOpen={()=>d.live?play():onDossier(d)}/>)}</div>
-   <p className="release-note">A new door at 00:00 UTC. Finish both parts to move on. Door 01 is playable; later simulations are in progress.</p>
+   <div className="calendar-grid">{days.map(d=><MissionDoor key={d.n} number={d.n} title={d.title} concept={d.concept} art={dayArt(d.n)} live={d.live} lockReason={doorAccess(d.n,saved.parts,released)} collected={Number(saved.parts.includes(d.n*2-1))+Number(saved.parts.includes(d.n*2))} onOpen={()=>d.live?play():onDossier(d)}/>)}</div>
+   <p className="release-note">A new door opens at 00:00 UTC. Finish both parts to unlock the next.</p>
   </section>
  </main>
 }

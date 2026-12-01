@@ -22,7 +22,7 @@
 .ds-dialog p{font-size:14px;line-height:1.7;color:var(--muted-foreground)}
 .ds-dialog .lead{font-size:16px;color:var(--foreground);margin-top:24px}
 .ds-dialog>.katex{display:block;overflow:auto;max-width:100%}
-.door{position:relative;text-align:left;min-height:143px;background:var(--surface);border:1px solid var(--border);border-radius:var(--control-radius);padding:16px;display:flex;flex-direction:column;gap:12px}
+.door{position:relative;overflow:hidden;text-align:left;min-height:143px;background:var(--surface);border:1px solid var(--border);border-radius:var(--control-radius);padding:16px;display:flex;flex-direction:column;gap:12px}
 .door:hover{border-color:var(--muted-foreground)}
 .door-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .door-number{font:500 25px var(--font-mono);letter-spacing:-1.5px;color:var(--muted-foreground)}
@@ -30,5 +30,8 @@
 .door-title{font-size:14px;font-weight:500;line-height:1.4}
 .door-bottom{display:flex;justify-content:space-between;margin-top:auto;font:9px/1.6 var(--font-mono);color:var(--muted-foreground);gap:4px;flex-wrap:wrap}
 .door-live{border-color:var(--primary)}
+.door-art{display:block;width:calc(100% + 32px);max-width:none;margin:-16px -16px 0;height:auto;aspect-ratio:5/4;object-fit:cover;background:var(--surface)}
+.door:not(.door-locked):hover .door-art,.door:not(.door-locked):focus-visible .door-art{animation:elf-hop .55s ease-out}
+.door-locked .door-art{filter:grayscale(1)}
 .door-live .door-number,.door-live .door-availability{color:var(--primary)}
-@media(max-width:760px){.ds-dialog{padding:20px}.ds-dialog h2{font-size:21px}.door{padding:12px;min-height:142px}.door-title{font-size:13px}.door-number{font-size:23px}.ds-button,.ds-select{font-size:11px;padding-inline:12px}.ds-code-editor{min-height:340px}.ds-button[data-variant=equation]{font-size:10px}.ds-button kbd{display:none}}
+@media(max-width:760px){.ds-dialog{padding:20px}.ds-dialog h2{font-size:21px}.door{padding:12px;min-height:142px}.door-art{width:calc(100% + 24px);margin:-12px -12px 0}.door-title{font-size:13px}.door-number{font-size:23px}.ds-button,.ds-select{font-size:11px;padding-inline:12px}.ds-code-editor{min-height:340px}.ds-button[data-variant=equation]{font-size:10px}.ds-button kbd{display:none}}
