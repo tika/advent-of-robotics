@@ -23,7 +23,7 @@ export function advance(w:World, input:number):Frame {
   if(Math.abs(f.q-f.target)<Math.PI/180 && Math.abs(f.dq)<0.07){
     w.stable[f.stage]+=DT
     if(w.stable[f.stage]>=0.25)w.settled[f.stage]=Math.min(w.settled[f.stage],f.t-f.stage*3-0.25)
-  } else {w.stable[f.stage]=0}
+  } else {w.stable[f.stage]=0;w.settled[f.stage]=3}
   if(stage!==f.stage){f.stage=stage;f.target=TARGETS[stage]}
   w.history.push({q:f.q,dq:f.dq});if(w.history.length>5)w.history.shift()
   if(!Number.isFinite(f.q)||Math.abs(f.q-old)>1)throw new Error('Simulation limit reached.')

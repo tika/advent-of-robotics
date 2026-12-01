@@ -29,34 +29,34 @@ export default function GiftGatePage({saved,onWin}:{saved:Progress;onWin:(part:n
  useEffect(()=>{speedRef.current=speed},[speed])
  const intern=baseline(part,seed)
  function stop(){runId.current++;stopped.current=true;controller.current?.stop();setBusy(false);setStatus('Run stopped. Your code is safe to edit.');}
- async function run(auditAll=false){
+ async function run(auditAll=part===2){
    if(busy)return
-   const id=++runId.current,seeds=auditAll?[1,2,3,4,5]:[seed]
+   const id=++runId.current,seeds=auditAll?Array.from(crypto.getRandomValues(new Uint32Array(5)),n=>6+n%1000000):[seed]
    stopped.current=false;setBusy(true);setAudit(null);setOutcome(null);setFrames([]);setFrame(createWorld(part,seed).frame);trace.current=[]
    const results:{seed:number;passed:boolean;score:number}[]=[]
    let c:Controller|null=null
    try{
     for(const worldSeed of seeds){
-     setSeed(worldSeed);setOutcome(null);setFrame(createWorld(part,worldSeed).frame);setFrames([]);trace.current=[]
-     setStatus(`Booting isolated Python runtime${auditAll?` · auditing seed ${worldSeed}/5`:''}… first run downloads ~11 MB.`)
+     if(!auditAll)setSeed(worldSeed);setOutcome(null);setFrame(createWorld(part,worldSeed).frame);setFrames([]);trace.current=[]
+     setStatus(`Booting isolated Python runtime${auditAll?` · auditing load ${results.length+1}/5`:''}… first run downloads ~11 MB.`)
      c=new Controller();controller.current=c;await c.start(code)
      if(stopped.current||id!==runId.current)return
      const w=createWorld(part,worldSeed)
-     setStatus(auditAll?`Audit ${worldSeed}/5: same controller, fresh Python state, unknown load.`:'Controller running. Watch the angle trace and the target changes.')
+     setStatus(auditAll?`Audit ${results.length+1}/5: same controller, fresh Python state, unknown load.`:'Controller running. Watch the angle trace and the target changes.')
      let renderTime=performance.now()
      while(w.frame.t<9-DT/2&&!stopped.current&&id===runId.current){
       const torque=await c.step(observation(w),DT);const f=advance(w,torque);trace.current.push(f)
       if(performance.now()-renderTime>1000/(60*speedRef.current)||trace.current.length%(speedRef.current===4?16:2)===0){setFrame({...f});setFrames([...trace.current]);await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));renderTime=performance.now()}
      }
      if(stopped.current||id!==runId.current)return
-     const r=result(w);setOutcome(r);setFrame({...w.frame});setFrames([...trace.current]);results.push({seed:worldSeed,passed:r.passed,score:r.score})
-     if(r.passed)onWin(part,r.score)
+     const r=result(w);setOutcome(r);setFrame({...w.frame});setFrames([...trace.current]);results.push({seed:results.length+1,passed:r.passed,score:r.score})
+     if(part===1&&r.passed)onWin(1,r.score)
      c.stop();c=null
      if(!auditAll)setStatus(runFeedback(trace.current,r,part))
     }
     if(auditAll){
      const passed=results.every(r=>r.passed),worst=Math.min(...results.map(r=>r.score))
-     setAudit({results,passed,worst})
+     setAudit({results,passed,worst});if(passed)onWin(2,worst)
      setStatus(passed?`Workshop audit passed: one controller sorted all five loads. Worst-case score: ${worst}. Can you do it with less effort?`:`Workshop audit: ${results.filter(r=>r.passed).length}/5 loads passed. Find the weakest seed before optimizing your score.`)
     }
    }catch(e){if(!stopped.current&&id===runId.current)setStatus(e instanceof Error?e.message:String(e))}
