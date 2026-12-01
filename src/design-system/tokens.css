@@ -1,7 +1,7 @@
 @import '@fontsource/maple-mono/400.css';
 @import '@fontsource/maple-mono/500.css';
 @import '@fontsource/maple-mono/600.css';
-/* Eight color roles. Shared type and controls; spacing stays local. */
+/* Product roles, plus a neutral mechanical illustration palette. */
 :root{
  --background:#121514;
  --foreground:#edeee7;
@@ -11,6 +11,16 @@
  --primary:#d0ed8b;
  --gold:#deb77d;
  --danger:#ee9b88;
+ --sorter-floor:#191d22;
+ --sorter-track:#292f36;
+ --sorter-edge:#49535e;
+ --sorter-metal:#9ba6b1;
+ --sorter-flap:#dce1e5;
+ --sorter-shadow:#101317;
+ --sorter-parcel:#d1ab80;
+ --sorter-ribbon:#755437;
+ --sorter-guide:#8ab8d6;
+ --sorter-error:#e18b77;
  --font-sans:ui-sans-serif,system-ui,sans-serif;
  --font-mono:'Maple Mono',ui-monospace,monospace;
  --font-math:KaTeX_Main,'Times New Roman',serif;

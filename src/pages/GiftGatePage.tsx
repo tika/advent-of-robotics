@@ -4,9 +4,8 @@ import {advance,baseline,createWorld,DT,observation,result,type Frame} from '../
 import type {Progress} from '../lib/progress'
 import {runFeedback} from '../lib/runFeedback'
 import {validationSeeds} from '../lib/validationSeeds'
-import GateCanvas from '../components/GateCanvas'
+import GiftSorter from '../components/GiftSorter'
 import Button from '../design-system/primitives/Button'
-import Select from '../design-system/primitives/Select'
 import CodeEditor from '../design-system/primitives/CodeEditor'
 import Equation from '../design-system/molecules/Equation'
 const STARTER=`# Return torque, clipped to [-6, 6] N·m.
@@ -25,27 +24,27 @@ const hints=[
  'A loaded gate can stop short. What could remember a small, persistent error?',
  'Accumulate error with dt. Avoid winding up that memory while torque is saturated.'
 ]
-export default function GiftGatePage({saved,onWin}:{saved:Progress;onWin:(part:number,score:number)=>void}){
+export default function GiftGatePage({onWin}:{saved:Progress;onWin:(part:number,score:number)=>void}){
  const [part,setPart]=useState(1),[code,setCode]=useState(()=>{try{return localStorage.getItem('aor-code-v1')||STARTER}catch{return STARTER}})
  const [frame,setFrame]=useState(createWorld().frame),[frames,setFrames]=useState<Frame[]>([])
- const [status,setStatus]=useState('Run the starter. Watch the first turn.'),[busy,setBusy]=useState(false),[outcome,setOutcome]=useState<RunResult|null>(null)
- const [hint,setHint]=useState(0),[speed,setSpeed]=useState(4),[audit,setAudit]=useState<Audit|null>(null),[edited,setEdited]=useState(false)
+ const [status,setStatus]=useState('The starter keeps swinging past the chutes. Edit the controller, then run it.'),[busy,setBusy]=useState(false),[outcome,setOutcome]=useState<RunResult|null>(null)
+ const [hint,setHint]=useState(0),[speed,setSpeed]=useState(1),[audit,setAudit]=useState<Audit|null>(null),[edited,setEdited]=useState(false),[preview,setPreview]=useState(true)
  const [shownLoad,setShownLoad]=useState(1),[shownSeed,setShownSeed]=useState(1)
- const controller=useRef<Controller|null>(null),runId=useRef(0),speedRef=useRef(4),trace=useRef<Frame[]>([])
+ const controller=useRef<Controller|null>(null),runId=useRef(0),speedRef=useRef(1),trace=useRef<Frame[]>([])
  useEffect(()=>()=>{runId.current++;controller.current?.stop()},[])
  useEffect(()=>{try{localStorage.setItem('aor-code-v1',code)}catch{/* Storage is optional. */}},[code])
  useEffect(()=>{speedRef.current=speed},[speed])
  function stop(){runId.current++;controller.current?.stop();controller.current=null;setBusy(false);setStatus('Stopped. Edit and run again.')}
  function changePart(next:number){
   if(busy)return
-  setPart(next);setOutcome(null);setAudit(null);setFrames([]);trace.current=[];setFrame(createWorld(next).frame);setEdited(false)
-  setStatus(next===1?'Run the starter. Watch the first turn.':'Same gate. Heavier parcel. Your controller faces five unknown loads.')
+  setPart(next);setOutcome(null);setAudit(null);setFrames([]);trace.current=[];setFrame(createWorld(next).frame);setEdited(false);setPreview(true)
+  setStatus(next===1?'The starter keeps swinging past the chutes. Edit the controller, then run it.':'Same sorter, heavier parcel. Make one controller work for five unknown loads.')
  }
  function showRun(r:AuditRun,index:number){setShownLoad(index+1);setShownSeed(r.seed);setFrame(r.frame);setFrames(r.frames);trace.current=r.frames;setOutcome(r.outcome);setStatus(`Load ${index+1} · ${runFeedback(r.frames,r.outcome,part)}`)}
  async function run(){
   if(busy)return
   const id=++runId.current,seeds=part===2?validationSeeds():[1]
-  setBusy(true);setOutcome(null);setAudit(null);setEdited(false)
+  setBusy(true);setOutcome(null);setAudit(null);setEdited(false);setPreview(false)
   const results:Audit['results']=[]
   let c:Controller|null=null
   try{
@@ -61,7 +60,7 @@ export default function GiftGatePage({saved,onWin}:{saved:Progress;onWin:(part:n
      const torque=await c.step(observation(w),DT)
      if(id!==runId.current)return
      const f=advance(w,torque);trace.current.push(f)
-     if(trace.current.length%(speedRef.current===4?16:2)===0){
+     if(trace.current.length%(speedRef.current===4?8:2)===0){
       setFrame({...f});setFrames([...trace.current]);await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
      }
     }
@@ -82,20 +81,19 @@ export default function GiftGatePage({saved,onWin}:{saved:Progress;onWin:(part:n
   finally{c?.stop();if(id===runId.current){controller.current=null;setBusy(false)}}
  }
  const passed=part===2?audit?.passed:outcome?.passed
- const reward=part===1?'Hinge Servo':'Stiction Damper'
  const intern=baseline(part,shownSeed)
  return <main className="play-page">
   <div className="play-heading"><div><a className="back-link" href="#">← Calendar</a><h1>01 <span>/</span> The Gift-Chute Gate</h1></div><div className="part-switch" role="group" aria-label="Challenge part"><Button variant="tab" selected={part===1} disabled={busy} onClick={()=>changePart(1)}>1 · Clean world</Button><Button variant="tab" selected={part===2} disabled={busy} onClick={()=>changePart(2)}>2 · Heavy parcel</Button></div></div>
   <div className="lab-grid">
    <section className="simulation-panel" aria-label="Task and robot simulation">
-    <div className="task-copy"><div className="task-title"><h2>Sort three deliveries.</h2><span className="reward-label">{saved.parts.includes(part)?'✓ Fitted':'Earn'} · {reward}</span></div>
-     <p>Turn to <strong>30° → 90° → 45°</strong>. Arrive within <strong>1.5s</strong> and hold until the next turn. Stay within <strong>±{part===1?'1':'0.25'}°</strong>. No hard-stop hits.</p>
-     {part===2&&<p className="load-note">Unknown gravity, stiction and delayed sensors. Pass five loads with one controller.</p>}
+    <div className="task-copy"><h2>Sort 3 deliveries</h2>
+     <ol className="delivery-order" aria-label="Delivery order"><li>30°</li><li>90°</li><li>45°</li></ol>
+     <p className="task-rules">Aim in <strong>1.5s</strong> · Hold <strong>±{part===1?'1':'0.25'}°</strong> until the next delivery · No stop hits</p>
+     {part===2&&<p className="load-note">Five unknown loads. One controller.</p>}
     </div>
-    <div className="sim-tools"><span>GIFT SORTER / TOP VIEW</span><label>Speed <Select id="playback-speed" name="playbackSpeed" aria-label="Playback speed" value={speed} onChange={e=>setSpeed(Number(e.target.value))}><option value={1}>1×</option><option value={4}>4×</option></Select></label></div>
-    <GateCanvas frame={frame} frames={frames} running={busy} tolerance={part===1?1:.25}/>
-    <div className="telemetry"><span>ANGLE <strong>{(frame.q*180/Math.PI).toFixed(1)}°</strong></span><span>TORQUE <strong>{frame.torque.toFixed(2)} <small>N·m</small></strong></span><span>HITS <strong>{frame.hits}</strong></span></div>
-    <div className="help-row"><Button disabled={busy} onClick={()=>setHint(h=>h%4+1)}>Hint {hint||''}</Button><details><summary>Physics & reading</summary><div className="physics-note"><Equation tex={String.raw`I\ddot{\theta}=\tau-b\dot{\theta}-\tau_{\mathrm{load}}-\tau_{\mathrm{friction}}`} words="Motor torque accelerates the hinge. Damping, gravity and friction resist it." origin="Newton’s second law for rotation: torque equals inertia times angular acceleration." reference="Modern Robotics · rigid-body dynamics" href="https://modernrobotics.northwestern.edu/nu-gm-book-resource/8-2-dynamics-of-a-single-rigid-body-part-1-of-2/"/><p>Targets change every 3s. Python receives sensors only. Globals persist per load. Restricted Python: no imports or I/O.</p><a className="source-link" href="https://ctms.engin.umich.edu/CTMS/index.php?example=Introduction&section=ControlPID" target="_blank" rel="noreferrer">Michigan · PID control ↗</a></div></details></div>
+    <GiftSorter frame={frame} frames={frames} running={busy} tolerance={part===1?1:.25} part={part} preview={preview} speed={speed} onSpeedChange={setSpeed}/>
+    {!preview&&<details className="sensor-details"><summary>Sensors</summary><dl><div><dt>Angle</dt><dd>{(frame.q*180/Math.PI).toFixed(1)}°</dd></div><div><dt>Torque</dt><dd>{frame.torque.toFixed(2)} N·m</dd></div><div><dt>Stop hits</dt><dd>{frame.hits}</dd></div></dl></details>}
+    <div className="help-row"><Button variant="text" disabled={busy} onClick={()=>setHint(h=>h%4+1)}>Hint {hint||''}</Button><details><summary>Physics & reading</summary><div className="physics-note"><Equation tex={String.raw`I\ddot{\theta}=\tau-b\dot{\theta}-\tau_{\mathrm{load}}-\tau_{\mathrm{friction}}`} words="Motor torque accelerates the hinge. Damping, gravity and friction resist it." origin="Newton’s second law for rotation: torque equals inertia times angular acceleration." reference="Modern Robotics · rigid-body dynamics" href="https://modernrobotics.northwestern.edu/nu-gm-book-resource/8-2-dynamics-of-a-single-rigid-body-part-1-of-2/"/><p>Targets change every 3s. Python receives sensors only. Globals persist per load. Restricted Python: no imports or I/O.</p><a className="source-link" href="https://ctms.engin.umich.edu/CTMS/index.php?example=Introduction&section=ControlPID" target="_blank" rel="noreferrer">Michigan · PID control ↗</a></div></details></div>
     {hint>0&&<p className="hint-copy">{hints[hint-1]}</p>}
    </section>
    <section className="editor-panel" aria-label="Python controller editor">
