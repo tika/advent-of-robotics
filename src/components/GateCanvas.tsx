@@ -24,7 +24,7 @@ export default function GateCanvas({frame,frames,running,tolerance}:{frame:Frame
   for(let i=0;i<3;i++){const x=48+i*81+(running?frame.t*43%42:0);rect(x,232,34,34,3,i%2?red:gold);line(x+17,232,x+17,266,fg,3);line(x,249,x+34,249,fg,3)}
   ctx.strokeStyle=border;ctx.lineWidth=1;ctx.setLineDash([3,6]);ctx.beginPath();ctx.arc(ox,oy,len,-1.95,.12);ctx.stroke();ctx.setLineDash([])
   for(const [i,a] of [Math.PI/6,Math.PI/2,Math.PI/4].entries()){
-   const x=i===1?ox-70:ox+Math.cos(a)*220,y=i===1?100:oy-Math.sin(a)*220
+   const x=i===1?ox+45:ox+Math.cos(a)*220,y=i===1?117:oy-Math.sin(a)*220
    rect(x-30,y-17,60,34,5,i===frame.stage?green:surface,i===frame.stage?green:border)
    ctx.fillStyle=i===frame.stage?bg:muted;ctx.font='15px '+role('--font-math');ctx.textAlign='center';ctx.fillText(['30°','90°','45°'][i],x,y+5)
   }
