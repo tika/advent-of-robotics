@@ -10,10 +10,7 @@
 .ds-button[data-variant=icon]{width:var(--control-height);padding:0;font-size:24px;background:transparent;flex-shrink:0}
 .ds-button[data-variant=equation]{max-width:100%;overflow-x:auto;justify-content:flex-start;font-size:13px}
 .ds-button kbd{font:10px var(--font-mono);opacity:.65}
-.ds-code-editor{display:flex;flex:1;min-height:330px;padding-top:24px;background:var(--background);overflow:hidden}
-.ds-line-numbers{font:12px/1.9 var(--font-mono);width:44px;text-align:right;color:var(--muted-foreground);flex-shrink:0;user-select:none;padding-right:12px}
-.ds-code-input{font:12px/1.9 var(--font-mono);tab-size:4;color:var(--foreground);background:transparent;resize:none;border:0;padding:0 16px 24px 0;flex:1;min-width:0;white-space:pre;overflow:auto;border-radius:0}
-.ds-code-input:focus-visible{outline-offset:-2px}
+.ds-code-editor{display:flex;flex:1;min-height:330px;background:var(--background);overflow:hidden}.ds-code-editor>.cm-editor{flex:1;min-width:0}
 .ds-dialog{width:min(650px,calc(100% - 32px));max-height:90dvh;overflow:auto;background:var(--surface);color:var(--foreground);border:1px solid var(--border);border-radius:var(--control-radius);padding:28px}
 .ds-dialog::backdrop{background:color-mix(in srgb,var(--background) 90%,transparent)}
 .ds-dialog-heading{display:flex;align-items:flex-start;gap:16px;justify-content:space-between;margin-bottom:16px}

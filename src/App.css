@@ -1,6 +1,6 @@
 .site-header{height:68px;max-width:1440px;margin:auto;padding:0 32px;display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:1px solid var(--border)}
 .brand{display:flex;align-items:center;gap:14px;font:500 15px var(--font-mono);color:var(--primary)}
-.brand span{font-size:11px;letter-spacing:1.2px;color:var(--foreground)}
+.brand-mark{width:36px;height:36px;display:block;transition:transform .2s}.brand:hover .brand-mark{transform:rotate(-6deg) scale(1.06)}.brand span{font-size:11px;letter-spacing:1.2px;color:var(--foreground)}
 .site-header nav{display:flex;align-items:center;gap:24px;font:12px var(--font-mono)}
 .site-header nav>a{color:var(--muted-foreground)}.site-header nav>a[aria-current]{color:var(--foreground)}
 .nav-parts{white-space:nowrap;color:var(--primary)}.nav-parts>span{color:var(--muted-foreground)}
