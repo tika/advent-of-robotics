@@ -83,7 +83,7 @@ export default function GiftGatePage({saved,onWin}:{saved:Progress;onWin:(part:n
  }
  const passed=part===2?audit?.passed:outcome?.passed
  const reward=part===1?'Hinge Servo':'Stiction Damper'
- const intern=baseline(part)
+ const intern=baseline(part,shownSeed)
  return <main className="play-page">
   <div className="play-heading"><div><a className="back-link" href="#">← Calendar</a><h1>01 <span>/</span> The Gift-Chute Gate</h1></div><div className="part-switch" role="group" aria-label="Challenge part"><Button variant="tab" selected={part===1} disabled={busy} onClick={()=>changePart(1)}>1 · Clean world</Button><Button variant="tab" selected={part===2} disabled={busy} onClick={()=>changePart(2)}>2 · Heavy parcel</Button></div></div>
   <div className="lab-grid">
