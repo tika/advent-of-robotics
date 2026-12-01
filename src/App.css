@@ -42,3 +42,4 @@ footer{max-width:1280px;margin:auto;border-top:1px solid var(--border);padding:2
 .elf-buddy[data-mood=cheer]{animation:elf-jump .6s ease-out}
 .elf-buddy[data-mood=oops]{animation:elf-wobble .6s ease-out}
 @media(prefers-reduced-motion:reduce){.elf-buddy{animation:none!important}}
+@media(max-width:1000px){.lab-grid{grid-template-columns:1fr}.simulation-panel{border-right:0;border-bottom:1px solid var(--border)}}
