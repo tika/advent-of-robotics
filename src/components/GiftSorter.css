@@ -1,4 +1,4 @@
-.gift-sorter{margin:0;padding:0 16px;font-family:var(--font-sans)}
+.gift-sorter{margin:0;padding:0;font-family:var(--font-sans)}
 .sorter-scene{width:100%;height:auto;display:block;background:var(--sorter-floor);border:1px solid var(--sorter-edge);border-radius:8px;overflow:visible}
 .sorter-scene path,.sorter-scene rect,.sorter-scene circle{vector-effect:non-scaling-stroke}
 .sorter-guard{stroke:var(--sorter-edge);stroke-width:3;fill:none}

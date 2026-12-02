@@ -17,12 +17,12 @@ const highlight=HighlightStyle.define([
  {tag:[t.invalid],color:'var(--danger)'},
 ])
 const theme=EditorView.theme({
- '&':{height:'100%',backgroundColor:'var(--background)',color:'var(--foreground)',fontSize:'12px'},
+ '&':{height:'100%',backgroundColor:'var(--background)',color:'var(--foreground)',fontSize:'13px'},
  '&.cm-focused':{outline:'none'},
- '.cm-scroller':{fontFamily:'var(--font-mono)',lineHeight:'1.9'},
- '.cm-content':{padding:'24px 0',caretColor:'var(--primary)'},
+ '.cm-scroller':{fontFamily:'var(--font-mono)',lineHeight:'1.75'},
+ '.cm-content':{padding:'18px 0',caretColor:'var(--primary)'},
  '.cm-cursor':{borderLeftColor:'var(--primary)'},
- '.cm-gutters':{backgroundColor:'var(--background)',color:'var(--muted-foreground)',border:'none',paddingLeft:'12px'},
+ '.cm-gutters':{backgroundColor:'var(--background)',color:'var(--muted-foreground)',border:'none',paddingLeft:'12px',paddingRight:'6px'},
  '.cm-activeLine,.cm-activeLineGutter':{backgroundColor:'var(--surface)'},
  '&.cm-focused .cm-selectionBackground,.cm-selectionBackground,::selection':{backgroundColor:'var(--border)'},
  '.cm-matchingBracket':{backgroundColor:'var(--border)',outline:'1px solid var(--muted-foreground)'},

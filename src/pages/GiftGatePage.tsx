@@ -84,18 +84,27 @@ export default function GiftGatePage({saved,signedIn,onWin,onCodeChange}:{saved:
  const passed=part===2?audit?.passed:outcome?.passed
  const intern=baseline(part,shownSeed)
  return <main className="play-page">
-  <div className="play-heading"><div><a className="back-link" href="#"><Icon name="back" size={12}/>Calendar</a><h1>01 <span>/</span> The Gift-Chute Gate</h1></div></div>
+  <div className="play-heading">
+   <a className="back-link" href="#"><Icon name="back" size={14}/>Calendar</a>
+   <h1>01 <span>/</span> The Gift-Chute Gate</h1>
+   <div className="play-story">{(part===1?day.brief:day.wrench).split('\n\n').map(p=><p key={p}>{p}</p>)}</div>
+  </div>
   <div className="lab-grid">
    <section className="simulation-panel" aria-label="Task and robot simulation">
-    <div className="task-copy"><div className="story">{(part===1?day.brief:day.wrench).split('\n\n').map(p=><p key={p}>{p}</p>)}</div><h2>How it works</h2>
+    <div className="sim-card">
+     <GiftSorter frame={frame} frames={frames} running={busy&&!finishing} tolerance={part===1?1:.25} part={part} preview={preview} speed={speed} onSpeedChange={setSpeed} onFlightComplete={completeFlight}/>
+     {!preview&&<details className="sensor-details"><summary>Sensors</summary><dl><div><dt>Angle</dt><dd>{(frame.q*180/Math.PI).toFixed(1)}°</dd></div><div><dt>Torque</dt><dd>{frame.torque.toFixed(2)} N·m</dd></div><div><dt>Stop hits</dt><dd>{frame.hits}</dd></div></dl></details>}
+    </div>
+    <div className="task-copy">
+     <h2>How it works</h2>
      {part===1?<ol className="how-list">
-      <li>Presents ride the conveyor belt to the gate, one every 3 seconds. The gate swings round to point each present at its bin. The first bin is at 30 degrees, the second at 90 and the third at 45.</li>
-      <li>You write <code>step(obs, dt)</code>. It runs 120 times a second and decides how hard the motor pushes. Each time, <code>obs</code> tells you:
+      <li>Presents ride the conveyor belt to the gate, one every 3 seconds. The gate swings round to point each present at its bin: first 30 degrees, then 90, then 45.</li>
+      <li>Your <code>step(obs, dt)</code> runs 120 times a second and decides how hard the motor pushes. Each time, <code>obs</code> tells you:
        <dl className="obs-list"><dt>obs["angle"]</dt><dd>where the gate points now</dd><dt>obs["velocity"]</dt><dd>how fast it’s turning</dd><dt>obs["target"]</dt><dd>where it should point</dd><dt>obs["time"]</dt><dd>seconds since the start</dd></dl>
        Angles are in radians, so 90 degrees is about 1.57.</li>
       <li>Return a number from −6 to 6. Positive pushes the gate up towards 90 degrees, negative pushes it back down, and 0 lets it coast.</li>
       <li>A present lands in its bin when the gate gets within 1 degree of it in under 1.5 seconds and stays there until the next present arrives.</li>
-      <li>The gate can only swing so far. There’s a stopper at each end of its swing, and if the gate crashes into one, the run fails.</li>
+      <li>There’s a stopper at each end of the gate’s swing. Crash into one and the run fails.</li>
       <li>The starter returns 0, so the motor never pushes and every present misses.</li>
      </ol>:<ol className="how-list">
       <li>Same belt, same three bins, but now the gate has to stay within a quarter of a degree.</li>
@@ -103,21 +112,24 @@ export default function GiftGatePage({saved,signedIn,onWin,onCodeChange}:{saved:
       <li>You don’t know how heavy the parcel is. Your controller runs on five different loads and has to sort every present on all of them. Variables you keep between steps start fresh for each load.</li>
      </ol>}
      {!signedIn&&<p className="signin-note">You can’t submit until you’ve signed in.</p>}
+     <div className="help-row">
+      <Button variant="text" aria-haspopup="dialog" onClick={()=>setAbout(true)}>Read more about this challenge</Button>
+      <a className="skill-link" href="/skill.md" download="SKILL.md">Get the tutor skill for your agent</a>
+     </div>
     </div>
-    <GiftSorter frame={frame} frames={frames} running={busy&&!finishing} tolerance={part===1?1:.25} part={part} preview={preview} speed={speed} onSpeedChange={setSpeed} onFlightComplete={completeFlight}/>
-    {!preview&&<details className="sensor-details"><summary>Sensors</summary><dl><div><dt>Angle</dt><dd>{(frame.q*180/Math.PI).toFixed(1)}°</dd></div><div><dt>Torque</dt><dd>{frame.torque.toFixed(2)} N·m</dd></div><div><dt>Stop hits</dt><dd>{frame.hits}</dd></div></dl></details>}
-    <div className="help-row"><Button variant="text" aria-haspopup="dialog" onClick={()=>setAbout(true)}>Read more about this challenge</Button><a className="source-link" href="/skill.md" download="SKILL.md">Get the tutor skill for your agent</a></div>
    </section>
-   <section className="editor-panel" aria-label="Python controller editor">
-    <div className="panel-bar"><span>controller.py <span className="muted">/ Python</span></span><Button disabled={busy} onClick={()=>{setCode(STARTER);}}>Reset</Button></div>
-    <div className="sensor-reference"><code>obs["angle"] · obs["velocity"] · obs["target"] · obs["time"]</code><span>rad · rad/s · rad · s &nbsp; / &nbsp; dt = 1/120 s</span></div>
-    <CodeEditor value={code} onValueChange={value=>{setCode(value);}} onRun={()=>void run()} disabled={busy}/>
-    <div className="editor-actions">{busy?<Button variant="danger" onClick={stop}><Icon name="stop"/>Stop</Button>:<Button variant="primary" title="Run (Ctrl+Enter)" onClick={()=>void run()}><Icon name="play"/>{part===2?'Test five loads':'Run'}</Button>}<div className={`run-status ${passed?'run-passed':''}`} role="status" aria-live="polite">{!busy&&(outcome||audit)&&<ElfBuddy mood={passed?'cheer':'oops'}/>}<span>{status}</span></div></div>
-   </section>
+   <div className="editor-column">
+    <section className="editor-panel" aria-label="Python controller editor">
+     <div className="panel-bar"><span>controller.py <span className="muted">Python</span></span><Button variant="ghost" disabled={busy} onClick={()=>{setCode(STARTER);}}>Reset</Button></div>
+     <div className="sensor-reference"><code>obs["angle"] · obs["velocity"] · obs["target"] · obs["time"]</code><span>rad · rad/s · rad · s &nbsp;/&nbsp; dt = 1/120 s</span></div>
+     <CodeEditor value={code} onValueChange={value=>{setCode(value);}} onRun={()=>void run()} disabled={busy}/>
+     <div className="editor-actions">{busy?<Button variant="danger" onClick={stop}><Icon name="stop"/>Stop</Button>:<Button variant="primary" title="Run (Ctrl+Enter)" onClick={()=>void run()}><Icon name="play"/>{part===2?'Test five loads':'Run'}</Button>}<div className={`run-status ${passed?'run-passed':''}`} role="status" aria-live="polite">{!busy&&(outcome||audit)&&<ElfBuddy mood={passed?'cheer':'oops'}/>}<span>{status}</span></div></div>
+    </section>
+    {audit&&<div className="audit-results" aria-label="Five-load results">{audit.results.map((r,i)=><Button key={i} variant="tab" selected={shownLoad===i+1} onClick={()=>showRun(r,i)}>Load {i+1} · {r.passed?`${r.score} pts`:'retry'}</Button>)}<strong>Worst {audit.worst} pts</strong></div>}
+    {outcome&&<details className="score-breakdown"><summary>{part===2?`Load ${shownLoad} · `:''}{outcome.score} pts · {outcome.hits} stop {outcome.hits===1?'hit':'hits'} · Score breakdown</summary><dl><div><dt>Settling</dt><dd>{outcome.settled.map(t=>t>=3?'miss':t.toFixed(2)+'s').join(' / ')}</dd></div><div><dt>Effort</dt><dd>{outcome.effort.toFixed(1)} N²m²s</dd></div><div><dt>Chatter</dt><dd>{outcome.chatter.toFixed(1)} N·m</dd></div><div><dt>Intern Bot</dt><dd>{intern.score} pts · {intern.passed?'pass':'fail'}</dd></div></dl><p>1000 − 90 × settling seconds − 3 × effort − 0.12 × chatter − 100 × hits. Part 2 records the worst of five passing loads.</p></details>}
+    <div className="part-nav">{part===1?<Button variant="ghost" disabled={busy||!saved.parts.includes(1)} title={saved.parts.includes(1)?undefined:'Sort all three presents first.'} onClick={()=>changePart(2)}>Next part<Icon name="next"/></Button>:<Button variant="text" disabled={busy} onClick={()=>changePart(1)}><Icon name="back"/>Back to part 1</Button>}</div>
+   </div>
   </div>
-  {audit&&<div className="audit-results" aria-label="Five-load results">{audit.results.map((r,i)=><Button key={i} variant="tab" selected={shownLoad===i+1} onClick={()=>showRun(r,i)}>Load {i+1} · {r.passed?`${r.score} pts`:'retry'}</Button>)}<strong>Worst {audit.worst} pts</strong></div>}
-  {outcome&&<details className="score-breakdown"><summary>{part===2?`Load ${shownLoad} · `:''}{outcome.score} pts · {outcome.hits} stop {outcome.hits===1?'hit':'hits'} · Score breakdown</summary><dl><div><dt>Settling</dt><dd>{outcome.settled.map(t=>t>=3?'miss':t.toFixed(2)+'s').join(' / ')}</dd></div><div><dt>Effort</dt><dd>{outcome.effort.toFixed(1)} N²m²s</dd></div><div><dt>Chatter</dt><dd>{outcome.chatter.toFixed(1)} N·m</dd></div><div><dt>Intern Bot</dt><dd>{intern.score} pts · {intern.passed?'pass':'fail'}</dd></div></dl><p>1000 − 90 × settling seconds − 3 × effort − 0.12 × chatter − 100 × hits. Part 2 records the worst of five passing loads.</p></details>}
-  <div className="part-nav">{part===1?<Button disabled={busy||!saved.parts.includes(1)} title={saved.parts.includes(1)?undefined:'Sort all three presents first.'} onClick={()=>changePart(2)}>Next part<Icon name="next"/></Button>:<Button variant="text" disabled={busy} onClick={()=>changePart(1)}><Icon name="back"/>Back to part 1</Button>}</div>
   {about&&<Dialog title="Why a gate is tricky" onClose={()=>setAbout(false)}>
    <p className="lead">Almost every robot joint, from a factory arm to a camera gimbal, has this job: get to an angle quickly, then stay there. Your gate is one joint with one motor.</p>
    <h3>Why it’s hard</h3>

@@ -2,19 +2,24 @@
 @import '@fontsource/maple-mono/500.css';
 @import '@fontsource/maple-mono/600.css';
 @import '@fontsource/fredoka/500.css';
+@import '@fontsource/fredoka/600.css';
 /* Product roles, plus a neutral mechanical illustration palette. */
 :root{
  --background:#121514;
  --foreground:#edeee7;
  --muted-foreground:#a3ada5;
- --surface:#1b201e;
- --border:#3b453e;
+ --surface:#181d1b;
+ --surface-elevated:#202724;
+ --border:#36403a;
+ --border-subtle:#262e29;
  --primary:#d0ed8b;
  --gold:#deb77d;
  --danger:#ee9b88;
- --sorter-floor:#191d22;
- --sorter-track:#292f36;
- --sorter-edge:#49535e;
+ --shadow-card:0 1px 2px rgba(0,0,0,.35),0 8px 24px rgba(0,0,0,.22);
+ --shadow-live:0 0 0 1px rgba(208,237,139,.35),0 8px 28px rgba(208,237,139,.08);
+ --sorter-floor:#15191d;
+ --sorter-track:#252c33;
+ --sorter-edge:#444f5a;
  --sorter-metal:#9ba6b1;
  --sorter-flap:#dce1e5;
  --sorter-shadow:#101317;
@@ -22,10 +27,11 @@
  --sorter-ribbon:#755437;
  --sorter-guide:#8ab8d6;
  --sorter-error:#e18b77;
- --font-sans:ui-sans-serif,system-ui,sans-serif;
+ --font-sans:ui-sans-serif,system-ui,-apple-system,sans-serif;
  --font-mono:'Maple Mono',ui-monospace,monospace;
  --font-display:Fredoka,ui-rounded,system-ui,sans-serif;
  --font-math:KaTeX_Main,'Times New Roman',serif;
  --control-height:44px;
- --control-radius:6px;
+ --control-radius:8px;
+ --card-radius:12px;
 }
