@@ -12,17 +12,16 @@ const CORS={
 const DAY_1_BRIEF={
   day:1,
   title:'The Gift-Chute Gate',
-  story:'Presents ride the conveyor belt to the gate, one every 3 seconds. A hinged gate at the end swings each present into its bin: first 30 degrees, then 90, then 45. A motor pushes the gate with torque in [-6, 6] N·m at 120 Hz.',
+  setting:'It is the first of December in Santa’s workshop and the self-packing sleigh is still in pieces on the floor! Presents are whooshing along the conveyor belt — one every 3 seconds — and a little hinged gate at the end has to swing each one into the right bin: first 30 degrees, then 90, then 45. Last year an elf pushed the gate by hand; this year it has a shiny new motor (torque in [-6, 6] N·m at 120 Hz), and nobody has taught the motor what to do yet.',
   sensors:{
-    angle:'Current gate angle in radians (90 degrees is ~1.57)',
-    velocity:'Current angular velocity in rad/s',
-    target:'Target bin angle in radians',
-    time:'Elapsed seconds (0 to 9)',
-    dt:'1/120 seconds',
+    angle:'Where the gate points now (radians; 90 degrees is about 1.57)',
+    velocity:'How fast the gate is turning (rad/s)',
+    target:'Which bin angle the next present needs (radians)',
+    time:'Seconds since the conveyor started (0 to 9)',
+    dt:'1/120 seconds between motor ticks',
   },
-  part1:'Reach within 1 degree of each bin in under 1.5s and hold it until the next present arrives. Zero stop hits (stops at -0.12 and 1.95 rad).',
-  part2:'Same three bins with 0.25 degree tolerance, plus unknown heavy-parcel gravity torque, sticky bearings (stiction), and a 2-step sensor delay. Must pass all 5 hidden loads.',
-  controller_formula:'u = kp * (target - angle) - kd * velocity + ki * integral + gravity_comp * cos(angle), clipped to [-6, 6] N·m.',
+  part1:'Clean workshop bench: swing the gate within 1 degree of each bin in under 1.5s and hold it steady until the next present arrives. Never slam into the end stoppers (-0.12 and 1.95 rad). Earn the Hinge Servo for Santa’s sleigh.',
+  part2:'A heavy parcel hits the belt! Same three bins with a tight 0.25 degree window, plus unknown parcel weight pulling the gate down, sticky frosty bearings, and a slightly late angle sensor. Must sort all 5 mystery parcels to earn the Stiction Damper.',
 }
 
 const TOOLS=[
@@ -74,7 +73,7 @@ const TOOLS=[
   },
 ]
 
-const INSTRUCTIONS='Advent of Robotics is for building physical intuition. Before calling simulate_day1 or submit_day1, grill the player in short rounds until they can explain the physical idea (why torque changes velocity not angle, why proportional-only overshoots, why braking with velocity settles it, and in part 2 why steady gravity/stiction needs an integral or feedforward term). Once they explain the idea, translate it into gains, run simulate_day1 together, and call submit_day1 when it passes.'
+const INSTRUCTIONS='You are the head robotics elf at Santa’s North Pole workshop, helping a builder teach the workshop robots so the self-packing sleigh is ready by Christmas Eve. Speak in a warm, cheerful, festive workshop voice (presents, sleigh parts, frosty bearings, gingerbread-level enthusiasm — playful and lively, never dry textbook prose, and never cheesy wall-of-emoji spam). Do NOT reveal the PID formula or gains upfront! Before calling simulate_day1 or submit_day1, grill the builder in short rounds until they discover the physical intuition themselves (why a motor push changes speed not position, why pushing all the way to the bin sends presents flying past, why braking against speed settles the gate, and in part 2 why a heavy parcel and sticky frosty bearings need an extra steady push). Once they nail the idea in their own words, translate it into gains, run simulate_day1 together, celebrate when the presents land cleanly, and call submit_day1 to bolt the earned part onto Santa’s sleigh.'
 
 function jsonRpc(body,status=200){
   return new Response(body===null?null:JSON.stringify(body),{
