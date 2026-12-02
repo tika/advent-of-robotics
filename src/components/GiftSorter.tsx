@@ -3,6 +3,7 @@ import type {Frame} from '../physics'
 import {deliveries,starterPreview} from '../lib/sorter'
 import Button from '../design-system/primitives/Button'
 import Select from '../design-system/primitives/Select'
+import Icon from '../design-system/primitives/Icon'
 import './GiftSorter.css'
 
 const angles=[30,90,45],pivot={x:248,y:318},armLength=170,mouth=207
@@ -132,7 +133,7 @@ export default function GiftSorter({frame,frames,running,tolerance,part,preview,
    {misses>0&&<path className="sorter-failure" d="m500 351 8 8m0-8-8 8"/>}
   </svg>
   <figcaption className="sorter-toolbar">
-   <div className="sorter-caption"><span>{preview?'Starter preview':running?`Delivery ${stage+1} of 3`:frames.length?time>=9?`${sorted} of 3 sorted`:'Paused':'Ready'}</span>{preview&&!reducedMotion&&<Button variant="text" aria-label="Replay broken starter demonstration" onClick={()=>setReplay(n=>n+1)}>↺ Replay</Button>}</div>
+   <div className="sorter-caption"><span>{preview?'Starter preview':running?`Delivery ${stage+1} of 3`:frames.length?time>=9?`${sorted} of 3 sorted`:'Paused':'Ready'}</span>{preview&&!reducedMotion&&<Button variant="text" aria-label="Replay broken starter demonstration" onClick={()=>setReplay(n=>n+1)}><Icon name="replay" size={14}/>Replay</Button>}</div>
    <label>Playback <Select variant="quiet" aria-label="Playback speed" value={speed} onChange={e=>onSpeedChange(Number(e.target.value))}><option value={1}>1×</option><option value={4}>4×</option></Select></label>
   </figcaption>
   <p className="sorter-accessible-status" role="status">{done?description:''}</p>
