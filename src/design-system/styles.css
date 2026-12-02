@@ -1,5 +1,7 @@
 .ds-button,.ds-select{height:var(--control-height);min-height:var(--control-height);border-radius:var(--control-radius);border:1px solid var(--border);padding:0 16px;font:500 12px var(--font-mono);color:var(--foreground);background:var(--surface);display:inline-flex;align-items:center;justify-content:center;gap:12px;white-space:nowrap;line-height:1.2}
 .ds-select{padding:0 12px;min-width:60px}
+.ds-select[data-variant=quiet]{background:transparent;border-color:transparent;padding-inline:4px;min-width:48px;font:500 12px var(--font-sans)}
+.ds-button[data-variant=text]{background:transparent;border-color:transparent;color:var(--muted-foreground);font:12px var(--font-sans);padding-inline:8px}
 .ds-button:hover:not(:disabled),.ds-select:hover:not(:disabled){border-color:var(--muted-foreground)}
 .ds-button[data-variant=primary]{background:var(--primary);color:var(--background);border-color:var(--primary)}
 .ds-button[data-variant=primary]:hover:not(:disabled){filter:brightness(1.08)}

@@ -1,12 +1,11 @@
-import {useEffect,useRef,useState} from 'react'
+import {useCallback,useEffect,useRef,useState} from 'react'
 import {Controller} from '../controller'
 import {advance,baseline,createWorld,DT,observation,result,type Frame} from '../physics'
 import type {Progress} from '../lib/progress'
 import {runFeedback} from '../lib/runFeedback'
 import {validationSeeds} from '../lib/validationSeeds'
-import GateCanvas from '../components/GateCanvas'
+import GiftSorter from '../components/GiftSorter'
 import Button from '../design-system/primitives/Button'
-import Select from '../design-system/primitives/Select'
 import CodeEditor from '../design-system/primitives/CodeEditor'
 import Equation from '../design-system/molecules/Equation'
 import ElfBuddy from '../design-system/molecules/ElfBuddy'
@@ -19,28 +18,30 @@ export default function GiftGatePage({saved,onWin,onCodeChange}:{saved:Progress;
  const [part,setPart]=useState(1),code=saved.code,setCode=onCodeChange
  const [frame,setFrame]=useState(createWorld().frame),[frames,setFrames]=useState<Frame[]>([])
  const [status,setStatus]=useState('Press Run to try the starter.'),[busy,setBusy]=useState(false),[outcome,setOutcome]=useState<RunResult|null>(null)
- const [speed,setSpeed]=useState(4),[audit,setAudit]=useState<Audit|null>(null),[edited,setEdited]=useState(false)
- const [shownLoad,setShownLoad]=useState(1),[shownSeed,setShownSeed]=useState(1)
- const controller=useRef<Controller|null>(null),runId=useRef(0),speedRef=useRef(4),trace=useRef<Frame[]>([])
- useEffect(()=>()=>{runId.current++;controller.current?.stop()},[])
+ const [speed,setSpeed]=useState(1),[audit,setAudit]=useState<Audit|null>(null),[edited,setEdited]=useState(false),[preview,setPreview]=useState(true)
+ const [shownLoad,setShownLoad]=useState(1),[shownSeed,setShownSeed]=useState(1),[finishing,setFinishing]=useState(false)
+ const controller=useRef<Controller|null>(null),runId=useRef(0),speedRef=useRef(1),trace=useRef<Frame[]>([])
+ const flightDone=useRef<(()=>void)|null>(null)
+ const completeFlight=useCallback(()=>{flightDone.current?.();flightDone.current=null},[])
+ useEffect(()=>()=>{runId.current++;controller.current?.stop();flightDone.current?.()},[])
  useEffect(()=>{speedRef.current=speed},[speed])
- function stop(){runId.current++;controller.current?.stop();controller.current=null;setBusy(false);setStatus('Stopped. Edit and run again.')}
+ function stop(){runId.current++;controller.current?.stop();controller.current=null;completeFlight();setFinishing(false);setBusy(false);setStatus('Stopped. Edit and run again.')}
  function changePart(next:number){
   if(busy)return
-  setPart(next);setOutcome(null);setAudit(null);setFrames([]);trace.current=[];setFrame(createWorld(next).frame);setEdited(false)
+  setPart(next);setOutcome(null);setAudit(null);setFrames([]);trace.current=[];setFrame(createWorld(next).frame);setEdited(false);setPreview(true)
   setStatus(next===1?'Press Run to try the starter.':'Press Run to try your controller on five loads.')
  }
  function showRun(r:AuditRun,index:number){setShownLoad(index+1);setShownSeed(r.seed);setFrame(r.frame);setFrames(r.frames);trace.current=r.frames;setOutcome(r.outcome);setStatus(`Load ${index+1} · ${runFeedback(r.frames,r.outcome,part)}`)}
  async function run(){
   if(busy)return
   const id=++runId.current,seeds=part===2?validationSeeds():[1]
-  setBusy(true);setOutcome(null);setAudit(null);setEdited(false)
+  setBusy(true);setFinishing(false);setOutcome(null);setAudit(null);setEdited(false);setPreview(false)
   const results:Audit['results']=[]
   let c:Controller|null=null
   try{
    for(const seed of seeds){
     if(id!==runId.current)return
-    setOutcome(null);setFrames([]);trace.current=[];setFrame(createWorld(part,seed).frame);setShownLoad(results.length+1);setShownSeed(seed)
+    setFinishing(false);setOutcome(null);setFrames([]);trace.current=[];setFrame(createWorld(part,seed).frame);setShownLoad(results.length+1);setShownSeed(seed)
     setStatus(part===2?`Starting load ${results.length+1}/5…`:'Starting Python…')
     c=new Controller();controller.current=c;await c.start(code)
     if(id!==runId.current)return
@@ -50,41 +51,48 @@ export default function GiftGatePage({saved,onWin,onCodeChange}:{saved:Progress;
      const torque=await c.step(observation(w),DT)
      if(id!==runId.current)return
      const f=advance(w,torque);trace.current.push(f)
-     if(trace.current.length%(speedRef.current===4?16:2)===0){
+     if(trace.current.length%(speedRef.current===4?8:2)===0){
       setFrame({...f});setFrames([...trace.current]);await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
      }
     }
     if(id!==runId.current)return
     const r=result(w);setOutcome(r);setFrame({...w.frame});setFrames([...trace.current]);results.push({passed:r.passed,score:r.score,seed,frame:{...w.frame},frames:[...trace.current],outcome:r})
     c.stop();controller.current=null;c=null
-    if(part===1){if(r.passed)onWin(1,r.score);setStatus(runFeedback(trace.current,r,part))}
+    // Earned progress belongs to the completed simulation, not its animation.
+    if(part===1&&r.passed)onWin(1,r.score)
+    if(part===2&&results.length===seeds.length&&results.every(load=>load.passed))onWin(2,Math.min(...results.map(load=>load.score)))
+    // The audit stays busy, but each load gets its own final parcel flight.
+    // The scene resolves this at the selected speed (instantly for reduced motion).
+    setFinishing(true)
+    await new Promise<void>(resolve=>{flightDone.current=resolve})
+    if(id!==runId.current)return
+    if(part===1)setStatus(runFeedback(trace.current,r,part))
    }
    if(part===2){
     const passed=results.every(r=>r.passed),worst=Math.min(...results.map(r=>r.score))
     setAudit({results,passed,worst})
     const shown=passed?results.findIndex(r=>r.score===worst):results.findIndex(r=>!r.passed)
     showRun(results[shown],shown)
-    if(passed){onWin(2,worst);setStatus('Five loads sorted. Stiction Damper fitted to your sleigh.')}
+    if(passed)setStatus('Five loads sorted. Stiction Damper fitted to your sleigh.')
     else setStatus(`${results.filter(r=>r.passed).length}/5 loads sorted. ${runFeedback(results[shown].frames,results[shown].outcome,part)}`)
    }
   }catch(error){if(id===runId.current)setStatus(error instanceof Error?error.message:'Controller failed. Edit and run again.')}
-  finally{c?.stop();if(id===runId.current){controller.current=null;setBusy(false)}}
+  finally{c?.stop();if(id===runId.current){controller.current=null;setFinishing(false);setBusy(false)}}
  }
  const passed=part===2?audit?.passed:outcome?.passed
- const reward=part===1?'Hinge Servo':'Stiction Damper'
  const intern=baseline(part,shownSeed)
  return <main className="play-page">
   <div className="play-heading"><div><a className="back-link" href="#">← Calendar</a><h1>01 <span>/</span> The Gift-Chute Gate</h1></div><div className="part-switch" role="group" aria-label="Challenge part"><Button variant="tab" selected={part===1} disabled={busy} onClick={()=>changePart(1)}>1 · Clean world</Button><Button variant="tab" selected={part===2} disabled={busy||!saved.parts.includes(1)} title={saved.parts.includes(1)?undefined:'Fit the Hinge Servo first.'} onClick={()=>changePart(2)}>2 · Heavy parcel</Button></div></div>
   <div className="lab-grid">
    <section className="simulation-panel" aria-label="Task and robot simulation">
-    <div className="task-copy"><div className="story">{(part===1?day.brief:day.wrench).split('\n\n').map(p=><p key={p}>{p}</p>)}</div><div className="task-title"><h2>Fill three bins.</h2><span className="reward-label">{saved.parts.includes(part)?'✓ Fitted':'Earn'} · {reward}</span></div>
-     <p>Seen from above. Swing the gate to the <strong>next</strong> bin, <strong>30° → 90° → 45°</strong>, within <strong>1.5s</strong>, and hold it there until the next bin lights up. Stay within <strong>±{part===1?'1':'0.25'}°</strong> and don't hit the stops.</p>
-     {part===2&&<p className="load-note">One controller has to pass all five loads.</p>}
+    <div className="task-copy"><div className="story">{(part===1?day.brief:day.wrench).split('\n\n').map(p=><p key={p}>{p}</p>)}</div><h2>Sort 3 deliveries</h2>
+     <ol className="delivery-order" aria-label="Delivery order"><li>30°</li><li>90°</li><li>45°</li></ol>
+     <p className="task-rules">Aim in <strong>1.5s</strong> · Hold <strong>±{part===1?'1':'0.25'}°</strong> until the next delivery · No stop hits</p>
+     {part===2&&<p className="load-note">Five unknown loads. One controller.</p>}
     </div>
-    <div className="sim-tools"><label>Speed <Select id="playback-speed" name="playbackSpeed" aria-label="Playback speed" value={speed} onChange={e=>setSpeed(Number(e.target.value))}><option value={1}>1×</option><option value={4}>4×</option></Select></label></div>
-    <GateCanvas frame={frame} frames={frames} tolerance={part===1?1:.25}/>
-    <div className="telemetry"><span>ANGLE <strong>{(frame.q*180/Math.PI).toFixed(1)}°</strong></span><span>TORQUE <strong>{frame.torque.toFixed(2)} <small>N·m</small></strong></span><span>HITS <strong>{frame.hits}</strong></span></div>
-    <div className="help-row"><details><summary>Physics & reading</summary><div className="physics-note"><Equation tex={String.raw`I\ddot{\theta}=\tau-b\dot{\theta}-\tau_{\mathrm{load}}-\tau_{\mathrm{friction}}`} words="Motor torque accelerates the hinge. Damping, gravity and friction resist it." origin="Newton’s second law for rotation: torque equals inertia times angular acceleration." reference="Modern Robotics · rigid-body dynamics" href="https://modernrobotics.northwestern.edu/nu-gm-book-resource/8-2-dynamics-of-a-single-rigid-body-part-1-of-2/"/><p>Targets change every 3s. Python receives sensors only. Globals persist per load. Restricted Python: no imports or I/O.</p></div></details></div>
+    <GiftSorter frame={frame} frames={frames} running={busy&&!finishing} tolerance={part===1?1:.25} part={part} preview={preview} speed={speed} onSpeedChange={setSpeed} onFlightComplete={completeFlight}/>
+    {!preview&&<details className="sensor-details"><summary>Sensors</summary><dl><div><dt>Angle</dt><dd>{(frame.q*180/Math.PI).toFixed(1)}°</dd></div><div><dt>Torque</dt><dd>{frame.torque.toFixed(2)} N·m</dd></div><div><dt>Stop hits</dt><dd>{frame.hits}</dd></div></dl></details>}
+    <div className="help-row"><details><summary>Physics & reading</summary><div className="physics-note"><Equation tex={String.raw`I\ddot{\theta}=\tau-b\dot{\theta}-\tau_{\mathrm{load}}-\tau_{\mathrm{friction}}`} words="Motor torque accelerates the hinge. Damping, gravity and friction resist it." origin="Newton’s second law for rotation: torque equals inertia times angular acceleration." reference="Modern Robotics · rigid-body dynamics" href="https://modernrobotics.northwestern.edu/nu-gm-book-resource/8-2-dynamics-of-a-single-rigid-body-part-1-of-2/"/><p>Targets change every 3s. Python receives sensors only. Globals persist per load. Restricted Python: no imports or I/O.</p><a className="source-link" href="https://ctms.engin.umich.edu/CTMS/index.php?example=Introduction&section=ControlPID" target="_blank" rel="noreferrer">Michigan · PID control ↗</a></div></details></div>
    </section>
    <section className="editor-panel" aria-label="Python controller editor">
     <div className="panel-bar"><span>controller.py <span className="muted">/ Python</span></span><Button disabled={busy} onClick={()=>{setCode(STARTER);setEdited(true);setStatus('Starter restored. Previous run remains below.')}}>Reset</Button></div>

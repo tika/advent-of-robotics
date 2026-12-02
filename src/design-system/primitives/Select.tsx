@@ -1,2 +1,3 @@
 import type { SelectHTMLAttributes } from 'react'
-export default function Select({className='',...props}:SelectHTMLAttributes<HTMLSelectElement>){return <select {...props} className={`ds-select ${className}`}/>}
+type SelectProps=SelectHTMLAttributes<HTMLSelectElement>&{variant?:'default'|'quiet'}
+export default function Select({className='',variant='default',...props}:SelectProps){return <select {...props} data-variant={variant} className={`ds-select ${className}`}/>}
