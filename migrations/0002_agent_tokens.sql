@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS agent_tokens(token TEXT PRIMARY KEY,user_id INTEGER REFERENCES users(id),created INTEGER NOT NULL);

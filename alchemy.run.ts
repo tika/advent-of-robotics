@@ -18,7 +18,7 @@ export default Alchemy.Stack(
     const site = yield* Cloudflare.Worker('Site', {
       main: './worker/index.mjs',
       // `npm run build` writes dist/, including the Python runtime and `_headers`.
-      assets: { directory: './dist', runWorkerFirst: ['/api/*', '/auth/*'] },
+      assets: { directory: './dist', runWorkerFirst: ['/api/*', '/auth/*', '/mcp'] },
       domain: DOMAIN,
       env: {
         DB: db,

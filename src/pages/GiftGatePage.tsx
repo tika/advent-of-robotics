@@ -20,7 +20,8 @@ export default function GiftGatePage({saved,signedIn,onWin,onCodeChange}:{saved:
  const [frame,setFrame]=useState(createWorld().frame),[frames,setFrames]=useState<Frame[]>([])
  const [status,setStatus]=useState(''),[busy,setBusy]=useState(false),[outcome,setOutcome]=useState<RunResult|null>(null)
  const [speed,setSpeed]=useState(1),[audit,setAudit]=useState<Audit|null>(null),[preview,setPreview]=useState(true)
- const [about,setAbout]=useState(false),[shownLoad,setShownLoad]=useState(1),[shownSeed,setShownSeed]=useState(1),[finishing,setFinishing]=useState(false)
+ const [about,setAbout]=useState(false),[agentOpen,setAgentOpen]=useState(false),[agentToken,setAgentToken]=useState(''),[tokenBusy,setTokenBusy]=useState(false),[tokenError,setTokenError]=useState(''),[copied,setCopied]=useState('')
+ const [shownLoad,setShownLoad]=useState(1),[shownSeed,setShownSeed]=useState(1),[finishing,setFinishing]=useState(false)
  const controller=useRef<Controller|null>(null),runId=useRef(0),speedRef=useRef(1),trace=useRef<Frame[]>([])
  const flightDone=useRef<(()=>void)|null>(null)
  const completeFlight=useCallback(()=>{flightDone.current?.();flightDone.current=null},[])
@@ -82,6 +83,23 @@ export default function GiftGatePage({saved,signedIn,onWin,onCodeChange}:{saved:
  }
  const passed=part===2?audit?.passed:outcome?.passed
  const intern=baseline(part,shownSeed)
+ async function issueToken(){
+  setTokenBusy(true);setTokenError('')
+  try{
+   const res=await fetch('/api/token',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
+   const data=await res.json()
+   if(!res.ok)throw Error(data.error||'Could not generate token.')
+   setAgentToken(data.token)
+  }catch(e){setTokenError(e instanceof Error?e.message:'Could not generate token.')}
+  finally{setTokenBusy(false)}
+ }
+ function copyText(key:string,text:string){
+  void navigator.clipboard?.writeText(text).then(()=>{setCopied(key);setTimeout(()=>setCopied(c=>c===key?'':c),1800)})
+ }
+ const mcpUrl=`${location.origin}/mcp`
+ const mcpCommand=agentToken
+  ?`claude mcp add --transport http advent-of-robotics ${mcpUrl} --header "Authorization: Bearer ${agentToken}"`
+  :`claude mcp add --transport http advent-of-robotics ${mcpUrl}`
  return <main className="play-page">
   <div className="play-heading">
    <a className="back-link" href="#"><Icon name="back" size={14}/>Calendar</a>
@@ -113,7 +131,7 @@ export default function GiftGatePage({saved,signedIn,onWin,onCodeChange}:{saved:
      {!signedIn&&<p className="signin-note">You can’t submit until you’ve signed in.</p>}
      <div className="help-row">
       <Button variant="text" aria-haspopup="dialog" onClick={()=>setAbout(true)}>Read more about this challenge</Button>
-      <a className="skill-link" href="/skill.md" download="SKILL.md">Get the tutor skill for your agent</a>
+      <Button variant="text" aria-haspopup="dialog" onClick={()=>setAgentOpen(true)}>Connect your agent</Button>
      </div>
     </div>
    </section>
@@ -139,6 +157,26 @@ export default function GiftGatePage({saved,signedIn,onWin,onCodeChange}:{saved:
    <h3>The physics</h3>
    <Equation tex={String.raw`I\ddot{\theta}=\tau-b\dot{\theta}-\tau_{\mathrm{load}}-\tau_{\mathrm{friction}}`} words="Motor torque accelerates the hinge. Damping, gravity and friction resist it." origin="Newton’s second law for rotation: torque equals inertia times angular acceleration." reference="Modern Robotics · rigid-body dynamics" href="https://modernrobotics.northwestern.edu/nu-gm-book-resource/8-2-dynamics-of-a-single-rigid-body-part-1-of-2/"/>
    <p>Your Python only sees the sensors. It can’t import modules or open files.</p>
+  </Dialog>}
+  {agentOpen&&<Dialog title="Connect your agent" onClose={()=>setAgentOpen(false)}>
+   <p className="lead">You supply the physical intuition; your agent grills you first, then simulates and submits the controller for you.</p>
+   <h3>1. Add the MCP server</h3>
+   <p>Works in Claude Code, Cursor, Codex and Claude Desktop. Without a token you can read the door and run simulations; sign in and generate a token to submit.</p>
+   <pre className="code-snippet"><code>{mcpCommand}</code></pre>
+   <div className="agent-actions">
+    <Button variant="ghost" onClick={()=>copyText('mcp',mcpCommand)}>{copied==='mcp'?'Copied':'Copy command'}</Button>
+    {signedIn&&<Button variant="primary" disabled={tokenBusy} onClick={()=>void issueToken()}>{agentToken?'Rotate token':'Generate submit token'}</Button>}
+   </div>
+   {!signedIn&&<p className="signin-note">Sign in with GitHub first to generate a submit token.</p>}
+   {tokenError&&<p className="danger">{tokenError}</p>}
+   {agentToken&&<p className="token-note">This token is shown once and replaces any previous token. Keep it private.</p>}
+   <h3>2. Install the tutor skill</h3>
+   <p>Tells your agent to quiz you on the physics before testing or submitting.</p>
+   <pre className="code-snippet"><code>npx skills add tika/advent-of-robotics</code></pre>
+   <div className="agent-actions">
+    <Button variant="ghost" onClick={()=>copyText('skill','npx skills add tika/advent-of-robotics')}>{copied==='skill'?'Copied':'Copy command'}</Button>
+    <a className="skill-link" href="/skill.md" download="SKILL.md">Download SKILL.md</a>
+   </div>
   </Dialog>}
  </main>
 }

@@ -21,6 +21,17 @@ export function createStore(db){
       return row?{user:{id:row.id,login:row.login},progress:JSON.parse(row.progress)}:null
     },
     async signOut(token){await db.prepare('DELETE FROM sessions WHERE token=?').bind(await digest(token)).run()},
+    async issueToken(userId,token,now){
+      await db.batch([
+        db.prepare('DELETE FROM agent_tokens WHERE user_id=?').bind(userId),
+        db.prepare('INSERT INTO agent_tokens VALUES(?,?,?)').bind(await digest(token),userId,now),
+      ])
+    },
+    async userByToken(token){
+      if(!token)return null
+      const row=await db.prepare('SELECT users.* FROM agent_tokens JOIN users ON users.id=agent_tokens.user_id WHERE token=?').bind(await digest(token)).first()
+      return row?{user:{id:row.id,login:row.login},progress:JSON.parse(row.progress)}:null
+    },
     async save(userId,incoming,released){
       // Compare-and-swap: concurrent devices cannot replace earned parts or best scores.
       for(let attempt=0;attempt<5;attempt++){

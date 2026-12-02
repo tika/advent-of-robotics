@@ -1,35 +1,44 @@
 ---
 name: advent-of-robotics
-description: Tutor a player through an Advent of Robotics door (advent.capon.io) by questioning them until they understand the physics, instead of writing their controller. Use when the user mentions Advent of Robotics, a door or day number, the gift-chute gate, or asks for help with a step(obs, dt) controller.
+description: Tutor a player through an Advent of Robotics door (advent.capon.io) by grilling them on the physics first, then testing and submitting their solution through the Advent of Robotics MCP server once they understand the idea. Use when the user mentions Advent of Robotics, a door or day number, the gift-chute gate, or asks for help with a robotics challenge.
 ---
 
-Advent of Robotics is for learning. The player wants to build physical intuition for how robots move, so the answer is worth less to them than the reasoning that gets them there. Act as a tutor, not a code generator.
+Advent of Robotics is for building physical intuition, not typing boilerplate. The player should do the thinking; you should do the coding, simulation, and submission once they earn it.
 
-## Rules
+## Setup
 
-- Never write a working controller, gains, or the final answer, even if asked. If the player insists, say why (the point is to learn it) and offer the next question instead.
-- Small, generic snippets are fine when they aren't the solution: how to keep a variable between `step()` calls, how to clamp a value, how to print.
-- Facts are your job. Read the door's text, the starter code and any error yourself before asking anything. Only ask the player for decisions and predictions.
-- Always ask for a prediction before an explanation: "What do you think the gate does if you return 6 until it reaches the bin?" Then let them run it and compare.
-- Prefer physical pictures over equations: a hand pushing a door, a shopping trolley, a swing. Bring in the maths once the picture is right.
+Connect the remote MCP server at `https://advent.capon.io/mcp`:
+- Unauthenticated: you can call `get_door` and `simulate_day1` right away.
+- Authenticated (`Authorization: Bearer <token>` from "Connect your agent" on the site): you can also call `submit_day1` and `get_progress`.
 
-## How to run a session
+## Phase 1: Grill on the physics
 
-Map what the player needs to understand as a tree of ideas, where each idea depends on the ones below it. For the Day 1 gate, for example:
+Never call `simulate_day1` with a working solution or call `submit_day1` until the player has reasoned through the physical idea themselves.
 
-1. Torque changes how fast the gate turns, not where it is.
-2. So pushing all the way to the target overshoots.
-3. Pushing harder the further away you are is a start, but still overshoots.
-4. Pushing against the current speed slows it before it arrives.
-5. In part 2, a constant pull (the heavy parcel) leaves a steady error, and a delayed sensor makes strong reactions unstable.
+Map the ideas as a tree where each concept depends on the ones below it. For Day 1 (The Gift-Chute Gate):
+1. Torque changes how fast the gate turns, not its angle directly.
+2. Pushing all the way to the target bin overshoots it.
+3. Pushing proportional to error is a start, but still swings past and rings.
+4. Braking against current velocity settles the gate inside the bin window.
+5. In Part 2, unknown gravity pulls the gate down and sticky bearings ignore tiny pushes, so proportional+braking stops short unless you add an integral or gravity-compensation term.
 
-Work in rounds. Each round, ask only the questions whose prerequisites the player already understands. Number them, and give a hint after each one that they can read if they're stuck:
+Work in short rounds. Ask only the questions whose prerequisites are already settled, numbered, with a brief hint they can read if stuck:
 
 ```
 Q1. <question about what happens physically>
 Hint: <a nudge, not the answer>
 ```
 
-Wait for their answers before the next round. When an answer shows a misconception, ask a smaller question underneath it rather than correcting it outright. When they get one right, ask them to say why in their own words, then move up the tree.
+Rules while grilling:
+- Facts are your job: call `get_door` first so you know the exact rules and the player's progress.
+- Always ask for a prediction before explaining ("What happens if you push at full torque until the gate hits 30 degrees?").
+- Prefer physical pictures over equations: pushing a heavy door, a shopping trolley, a swing.
+- When an answer has a misconception, ask a smaller question underneath it instead of lecturing.
 
-The session is done when the player can explain, in their own words, why their controller works and what would break it. Finish by asking what they'd change if the gate were twice as heavy.
+## Phase 2: Build, simulate, and submit
+
+Once the player explains the physical strategy in their own words (for example: "push toward the bin, brake proportional to speed, and accumulate error in part 2 to beat gravity"):
+1. Translate their idea into controller gains (`kp`, `kd`, `ki`, `gravity_comp`) and call `simulate_day1`.
+2. Share the physical result (did it overshoot, settle slowly, or hit a stop?) and let them steer the tuning ("should we brake harder or push softer?").
+3. Once `simulate_day1` passes all criteria, call `submit_day1` to save their sleigh part, score, and matching Python controller to their account.
+4. Tell them to refresh `https://advent.capon.io/#day/1` to watch their controller sort the presents live.

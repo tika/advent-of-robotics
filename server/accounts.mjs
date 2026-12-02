@@ -1,5 +1,6 @@
 import {releasedDay,validateProgress} from '../shared/progress.mjs'
 import {baseHeaders} from '../shared/headers.mjs'
+import {mcpRoutes} from './mcp.mjs'
 
 const base64url=bytes=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
 const random=()=>base64url(crypto.getRandomValues(new Uint8Array(32)))
@@ -61,6 +62,15 @@ export function accountRoutes({store,publicUrl,clientId='',clientSecret='',now=D
       if(!validateProgress(parsed.body))return error(400,'Invalid progress.')
       return respond({progress:await store.save(account.user.id,parsed.body,releasedDay(new Date(now())))})
     },
+    'POST /api/token':async request=>{
+      const parsed=await readJson(request)
+      if(parsed instanceof Response)return parsed
+      const account=await session(request)
+      if(!account)return error(401,'Sign in first to generate an agent token.')
+      const token=`aor_${random()}`
+      await store.issueToken(account.user.id,token,now())
+      return respond({token})
+    },
     'POST /auth/logout':async request=>{
       const parsed=await readJson(request)
       if(parsed instanceof Response)return parsed
@@ -94,8 +104,10 @@ export function accountRoutes({store,publicUrl,clientId='',clientSecret='',now=D
       }catch{return failed()}
     },
   }
+  const mcp=mcpRoutes({store,now})
   return async request=>{
     const {pathname}=new URL(request.url)
+    if(pathname==='/mcp')return await mcp(request)
     if(!pathname.startsWith('/api/')&&!pathname.startsWith('/auth/'))return null
     const route=routes[`${request.method} ${pathname}`]
     if(!route)return error(404,'Not found.')
