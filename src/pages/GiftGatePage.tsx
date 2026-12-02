@@ -106,7 +106,7 @@ export default function GiftGatePage({saved,signedIn,onWin,onCodeChange}:{saved:
     </div>
     <GiftSorter frame={frame} frames={frames} running={busy&&!finishing} tolerance={part===1?1:.25} part={part} preview={preview} speed={speed} onSpeedChange={setSpeed} onFlightComplete={completeFlight}/>
     {!preview&&<details className="sensor-details"><summary>Sensors</summary><dl><div><dt>Angle</dt><dd>{(frame.q*180/Math.PI).toFixed(1)}°</dd></div><div><dt>Torque</dt><dd>{frame.torque.toFixed(2)} N·m</dd></div><div><dt>Stop hits</dt><dd>{frame.hits}</dd></div></dl></details>}
-    <div className="help-row"><Button variant="text" aria-haspopup="dialog" onClick={()=>setAbout(true)}>Read more about this challenge</Button></div>
+    <div className="help-row"><Button variant="text" aria-haspopup="dialog" onClick={()=>setAbout(true)}>Read more about this challenge</Button><a className="source-link" href="/skill.md" download="SKILL.md">Get the tutor skill for your agent</a></div>
    </section>
    <section className="editor-panel" aria-label="Python controller editor">
     <div className="panel-bar"><span>controller.py <span className="muted">/ Python</span></span><Button disabled={busy} onClick={()=>{setCode(STARTER);}}>Reset</Button></div>

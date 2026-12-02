@@ -1,0 +1,1 @@
+../skills/advent-of-robotics/SKILL.md
