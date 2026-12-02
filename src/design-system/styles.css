@@ -38,4 +38,3 @@
 .door-live .door-number,.door-live .door-availability{color:var(--primary)}
 @media(max-width:760px){.ds-dialog{padding:20px}.ds-dialog h2{font-size:21px}.door{padding:12px}.door-art{width:calc(100% + 24px);margin:-12px -12px 0}.door-title{font-size:13px}.door-number{font-size:20px}.ds-button,.ds-select{font-size:12px;padding-inline:12px}.ds-code-editor{min-height:280px;max-height:none}.ds-button[data-variant=equation]{font-size:11px}.ds-button kbd{display:none}}
 .ds-icon{display:block;flex-shrink:0}
-.elf-ear,.elf-head{fill:var(--foreground)}.elf-visor{fill:var(--background)}.elf-eye{fill:var(--primary)}.elf-line{fill:none;stroke:var(--primary);stroke-width:3;stroke-linecap:round}.elf-hat{fill:var(--primary)}.elf-band{fill:var(--foreground)}.elf-bell{fill:var(--gold)}

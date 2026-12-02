@@ -10,7 +10,6 @@ import CodeEditor from '../design-system/primitives/CodeEditor'
 import Equation from '../design-system/molecules/Equation'
 import Dialog from '../design-system/primitives/Dialog'
 import Icon from '../design-system/primitives/Icon'
-import ElfBuddy from '../design-system/molecules/ElfBuddy'
 import day from '../curriculum/doors/day-01'
 import {STARTER} from '../../shared/progress.mjs'
 type RunResult=ReturnType<typeof result>
@@ -86,7 +85,7 @@ export default function GiftGatePage({saved,signedIn,onWin,onCodeChange}:{saved:
  return <main className="play-page">
   <div className="play-heading">
    <a className="back-link" href="#"><Icon name="back" size={14}/>Calendar</a>
-   <h1>01 <span>/</span> The Gift-Chute Gate</h1>
+   <h1><em>01</em> <span>/</span> The Gift-Chute Gate</h1>
    <div className="play-story">{(part===1?day.brief:day.wrench).split('\n\n').map(p=><p key={p}>{p}</p>)}</div>
   </div>
   <div className="lab-grid">
@@ -123,7 +122,7 @@ export default function GiftGatePage({saved,signedIn,onWin,onCodeChange}:{saved:
      <div className="panel-bar"><span>controller.py <span className="muted">Python</span></span><Button variant="ghost" disabled={busy} onClick={()=>{setCode(STARTER);}}>Reset</Button></div>
      <div className="sensor-reference"><code>obs["angle"] · obs["velocity"] · obs["target"] · obs["time"]</code><span>rad · rad/s · rad · s &nbsp;/&nbsp; dt = 1/120 s</span></div>
      <CodeEditor value={code} onValueChange={value=>{setCode(value);}} onRun={()=>void run()} disabled={busy}/>
-     <div className="editor-actions">{busy?<Button variant="danger" onClick={stop}><Icon name="stop"/>Stop</Button>:<Button variant="primary" title="Run (Ctrl+Enter)" onClick={()=>void run()}><Icon name="play"/>{part===2?'Test five loads':'Run'}</Button>}<div className={`run-status ${passed?'run-passed':''}`} role="status" aria-live="polite">{!busy&&(outcome||audit)&&<ElfBuddy mood={passed?'cheer':'oops'}/>}<span>{status}</span></div></div>
+     <div className="editor-actions">{busy?<Button variant="danger" onClick={stop}><Icon name="stop"/>Stop</Button>:<Button variant="primary" title="Run (Ctrl+Enter)" onClick={()=>void run()}><Icon name="play"/>{part===2?'Test five loads':'Run'}</Button>}<div className={`run-status ${passed?'run-passed':''}`} role="status" aria-live="polite"><span>{status}</span></div></div>
     </section>
     {audit&&<div className="audit-results" aria-label="Five-load results">{audit.results.map((r,i)=><Button key={i} variant="tab" selected={shownLoad===i+1} onClick={()=>showRun(r,i)}>Load {i+1} · {r.passed?`${r.score} pts`:'retry'}</Button>)}<strong>Worst {audit.worst} pts</strong></div>}
     {outcome&&<details className="score-breakdown"><summary>{part===2?`Load ${shownLoad} · `:''}{outcome.score} pts · {outcome.hits} stop {outcome.hits===1?'hit':'hits'} · Score breakdown</summary><dl><div><dt>Settling</dt><dd>{outcome.settled.map(t=>t>=3?'miss':t.toFixed(2)+'s').join(' / ')}</dd></div><div><dt>Effort</dt><dd>{outcome.effort.toFixed(1)} N²m²s</dd></div><div><dt>Chatter</dt><dd>{outcome.chatter.toFixed(1)} N·m</dd></div><div><dt>Intern Bot</dt><dd>{intern.score} pts · {intern.passed?'pass':'fail'}</dd></div></dl><p>1000 − 90 × settling seconds − 3 × effort − 0.12 × chatter − 100 × hits. Part 2 records the worst of five passing loads.</p></details>}
