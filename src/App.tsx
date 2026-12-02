@@ -7,7 +7,6 @@ import GiftGatePage from './pages/GiftGatePage'
 import Button from './design-system/primitives/Button'
 import Dialog from './design-system/primitives/Dialog'
 import { partPairs } from './lib/parts'
-import { roundSelection } from './lib/selection'
 import { dayArt } from './lib/dayArt'
 import './App.css'
 import './design-system/styles.css'
@@ -25,11 +24,10 @@ export default function App(){
  const wasPlaying=useRef(isPlay)
  useEffect(()=>{if(wasPlaying.current&&!isPlay)document.querySelector<HTMLAnchorElement>('.door[href="#day/1"]')?.focus();wasPlaying.current=isPlay},[isPlay])
  useEffect(()=>{const fn=()=>{setRoute(location.hash);window.scrollTo(0,0)};window.addEventListener('hashchange',fn);return()=>window.removeEventListener('hashchange',fn)},[])
- useEffect(()=>roundSelection(),[])
  return <><header className="site-header"><a className="brand" href="#" aria-label="Advent of Robotics"><img className="brand-mark" src="/logo.webp" width="128" height="128" alt=""/><span>ADVENT OF ROBOTICS</span></a><nav aria-label="Main navigation">{isPlay&&<a href="#">Calendar</a>}<span className="nav-parts" aria-label={`${saved.parts.length} of 50 sleigh parts`}>{saved.parts.length}<span> / 50 parts</span></span>{user?<><span className="account-name">@{user.login}</span><Button onClick={()=>void logout()}>Sign out</Button></>:<Button disabled={!ready||!configured} title={configured?undefined:'GitHub sign-in is being connected.'} onClick={()=>location.assign(`/auth/github${isPlay?'?returnTo=day1':''}`)}>GitHub sign in</Button>}</nav></header>
  {message&&<div className="account-message" role="status">{message} <Button onClick={retry}>Retry</Button></div>}
- {!ready?<main className="calendar-page"><p className="release-note">Opening the workshop…</p></main>:isPlay?<GiftGatePage saved={saved} onCodeChange={code=>setSaved(s=>({...s,code}))} onWin={(part,score)=>setSaved(s=>({...s,parts:[...new Set([...s.parts,part])],best:{...s.best,[part]:Math.max(s.best[part]||0,score)}}))}/>:<CalendarPage saved={saved} released={released} play={play} onDossier={d=>{location.hash=`door/${d.n}`}}/>}
- {!isPlay&&<footer><a className="footer-brand" href="#">Advent of Robotics</a><span>{user?`Progress saved to @${user.login}’s account.`:'Sign in to take your sleigh to another device.'}</span><Button onClick={()=>setAbout(true)}>About</Button></footer>}
+ {!ready?<main className="calendar-page"><p className="release-note">Opening the workshop…</p></main>:isPlay?<GiftGatePage saved={saved} signedIn={Boolean(user)} onCodeChange={code=>setSaved(s=>({...s,code}))} onWin={(part,score)=>setSaved(s=>({...s,parts:[...new Set([...s.parts,part])],best:{...s.best,[part]:Math.max(s.best[part]||0,score)}}))}/>:<CalendarPage saved={saved} released={released} play={play} onDossier={d=>{location.hash=`door/${d.n}`}}/>}
+ {!isPlay&&<footer><span>{user?`Progress saved to @${user.login}’s account.`:'You can’t submit until you’ve signed in.'}</span><Button onClick={()=>setAbout(true)}>About</Button></footer>}
  {ready&&locked&&<Dialog title="Not quite yet." onClose={closeDossier}><p>{locked}.</p></Dialog>}
  {ready&&dossier&&!locked&&<Dialog title={dossier.title} onClose={closeDossier}><img className="dossier-art" src={dayArt(dossier.n)} width="512" height="512" alt=""/><div className="eyebrow">DAY {String(dossier.n).padStart(2,'0')} · {dossier.era} · {dossier.time}</div><p className="lead">{dossier.brief}</p><p className="preview-banner">This simulation isn’t built yet.</p><h3>Part 1 · {partPairs[dossier.n-1][0]}</h3><p>{dossier.clean}</p><h3>Part 2 · {partPairs[dossier.n-1][1]}</h3><p>{dossier.wrench}</p><a className="source-link" href={dossier.source} target="_blank" rel="noreferrer">{dossier.sourceName} ↗</a></Dialog>}
  {about&&<Dialog title="Learn by making the robot work." onClose={()=>setAbout(false)}><p className="lead">One robotics challenge for each day of December.</p><h3>Two parts a day</h3><p>Solve the clean world, then the real-world version. Each earns a part for your sleigh.</p><h3>Saving</h3><p>Your Python and the physics run in the browser. Sign in with GitHub to keep parts, best scores and code across devices.</p></Dialog>}</>

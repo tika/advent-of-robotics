@@ -1,4 +1,4 @@
-import {advance,createWorld,DT,observation,TARGETS,type Frame} from '../physics.ts'
+import {advance,createWorld,DT,TARGETS,type Frame} from '../physics.ts'
 
 export type Delivery={complete:boolean;passed:boolean;angle:number}
 
@@ -24,13 +24,11 @@ export function deliveries(frames:Frame[],tolerance:number):Delivery[]{
  })
 }
 
-// This is an explicitly labelled demonstration of the actual starter policy,
-// not a player run: no Python, score, progress or reward is produced.
+// Replays the starter controller (zero torque) without Python, score or progress.
 export function starterPreview(part:number):Frame[]{
  const world=createWorld(part),frames=[{...world.frame}]
  while(world.frame.t<9-DT/2){
-  const obs=observation(world)
-  frames.push(advance(world,4*(obs.target-obs.angle)))
+  frames.push(advance(world,0))
  }
  return frames
 }

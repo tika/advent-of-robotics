@@ -14,7 +14,7 @@ import {STARTER} from '../../shared/progress.mjs'
 type RunResult=ReturnType<typeof result>
 type AuditRun={passed:boolean;score:number;seed:number;frame:Frame;frames:Frame[];outcome:RunResult}
 type Audit={results:AuditRun[];passed:boolean;worst:number}
-export default function GiftGatePage({saved,onWin,onCodeChange}:{saved:Progress;onWin:(part:number,score:number)=>void;onCodeChange:(code:string)=>void}){
+export default function GiftGatePage({saved,signedIn,onWin,onCodeChange}:{saved:Progress;signedIn:boolean;onWin:(part:number,score:number)=>void;onCodeChange:(code:string)=>void}){
  const [part,setPart]=useState(1),code=saved.code,setCode=onCodeChange
  const [frame,setFrame]=useState(createWorld().frame),[frames,setFrames]=useState<Frame[]>([])
  const [status,setStatus]=useState('Press Run to try the starter.'),[busy,setBusy]=useState(false),[outcome,setOutcome]=useState<RunResult|null>(null)
@@ -59,21 +59,21 @@ export default function GiftGatePage({saved,onWin,onCodeChange}:{saved:Progress;
     const r=result(w);setOutcome(r);setFrame({...w.frame});setFrames([...trace.current]);results.push({passed:r.passed,score:r.score,seed,frame:{...w.frame},frames:[...trace.current],outcome:r})
     c.stop();controller.current=null;c=null
     // Earned progress belongs to the completed simulation, not its animation.
-    if(part===1&&r.passed)onWin(1,r.score)
-    if(part===2&&results.length===seeds.length&&results.every(load=>load.passed))onWin(2,Math.min(...results.map(load=>load.score)))
+    if(signedIn&&part===1&&r.passed)onWin(1,r.score)
+    if(signedIn&&part===2&&results.length===seeds.length&&results.every(load=>load.passed))onWin(2,Math.min(...results.map(load=>load.score)))
     // The audit stays busy, but each load gets its own final parcel flight.
     // The scene resolves this at the selected speed (instantly for reduced motion).
     setFinishing(true)
     await new Promise<void>(resolve=>{flightDone.current=resolve})
     if(id!==runId.current)return
-    if(part===1)setStatus(runFeedback(trace.current,r,part))
+    if(part===1)setStatus(r.passed&&!signedIn?'Three deliveries sorted! Sign in to submit it.':runFeedback(trace.current,r,part))
    }
    if(part===2){
     const passed=results.every(r=>r.passed),worst=Math.min(...results.map(r=>r.score))
     setAudit({results,passed,worst})
     const shown=passed?results.findIndex(r=>r.score===worst):results.findIndex(r=>!r.passed)
     showRun(results[shown],shown)
-    if(passed)setStatus('Five loads sorted. Stiction Damper fitted to your sleigh.')
+    if(passed)setStatus(signedIn?'Five loads sorted. Stiction Damper fitted to your sleigh.':'Five loads sorted! Sign in to submit it.')
     else setStatus(`${results.filter(r=>r.passed).length}/5 loads sorted. ${runFeedback(results[shown].frames,results[shown].outcome,part)}`)
    }
   }catch(error){if(id===runId.current)setStatus(error instanceof Error?error.message:'Controller failed. Edit and run again.')}
@@ -85,10 +85,18 @@ export default function GiftGatePage({saved,onWin,onCodeChange}:{saved:Progress;
   <div className="play-heading"><div><a className="back-link" href="#">← Calendar</a><h1>01 <span>/</span> The Gift-Chute Gate</h1></div><div className="part-switch" role="group" aria-label="Challenge part"><Button variant="tab" selected={part===1} disabled={busy} onClick={()=>changePart(1)}>1 · Clean world</Button><Button variant="tab" selected={part===2} disabled={busy||!saved.parts.includes(1)} title={saved.parts.includes(1)?undefined:'Fit the Hinge Servo first.'} onClick={()=>changePart(2)}>2 · Heavy parcel</Button></div></div>
   <div className="lab-grid">
    <section className="simulation-panel" aria-label="Task and robot simulation">
-    <div className="task-copy"><div className="story">{(part===1?day.brief:day.wrench).split('\n\n').map(p=><p key={p}>{p}</p>)}</div><h2>Sort 3 deliveries</h2>
-     <ol className="delivery-order" aria-label="Delivery order"><li>30°</li><li>90°</li><li>45°</li></ol>
-     <p className="task-rules">Aim in <strong>1.5s</strong> · Hold <strong>±{part===1?'1':'0.25'}°</strong> until the next delivery · No stop hits</p>
-     {part===2&&<p className="load-note">Five unknown loads. One controller.</p>}
+    <div className="task-copy"><div className="story">{(part===1?day.brief:day.wrench).split('\n\n').map(p=><p key={p}>{p}</p>)}</div><h2>How it works</h2>
+     {part===1?<ol className="how-list">
+      <li>Presents come down the chute one at a time, a new one every 3 seconds. The gate has to point at each present’s bin: first <strong>30°</strong>, then <strong>90°</strong>, then <strong>45°</strong>.</li>
+      <li>Your <code>step(obs, dt)</code> runs 120 times a second. <code>obs</code> tells you the gate’s angle, how fast it’s turning, the angle it should point at, and the time. Return a torque from −6 to 6 N·m. Positive swings the gate up, negative swings it down.</li>
+      <li>A present lands in its bin when the gate gets within <strong>±1°</strong> of it in under <strong>1.5 s</strong> and stays there until the next present arrives. Bump a red stop at either end of the swing and the run fails.</li>
+      <li>The starter returns 0, so the motor never pushes. The preview below shows what happens.</li>
+     </ol>:<ol className="how-list">
+      <li>Same chute, same three bins, but now the gate has to hold within <strong>±0.25°</strong>.</li>
+      <li>The parcel is heavy, so gravity pulls the gate down. The bearings stick, and the angle sensor reports a moment late.</li>
+      <li>Your controller is tested on five loads you can’t see, and it has to sort all three presents every time. Variables you keep between steps start fresh for each load.</li>
+     </ol>}
+     {!signedIn&&<p className="signin-note">You can’t submit until you’ve signed in.</p>}
     </div>
     <GiftSorter frame={frame} frames={frames} running={busy&&!finishing} tolerance={part===1?1:.25} part={part} preview={preview} speed={speed} onSpeedChange={setSpeed} onFlightComplete={completeFlight}/>
     {!preview&&<details className="sensor-details"><summary>Sensors</summary><dl><div><dt>Angle</dt><dd>{(frame.q*180/Math.PI).toFixed(1)}°</dd></div><div><dt>Torque</dt><dd>{frame.torque.toFixed(2)} N·m</dd></div><div><dt>Stop hits</dt><dd>{frame.hits}</dd></div></dl></details>}
@@ -101,7 +109,7 @@ export default function GiftGatePage({saved,onWin,onCodeChange}:{saved:Progress;
     <div className="editor-actions">{busy?<Button variant="danger" onClick={stop}>■ Stop</Button>:<Button variant="primary" onClick={()=>void run()}>▶ {part===2?'Test five loads':'Run'} <kbd>⌃ ↵</kbd></Button>}</div>
    </section>
   </div>
-  <div className={`run-console ${passed?'console-success':''}`} role="status" aria-live="polite">{!busy&&(outcome||audit)&&<ElfBuddy mood={passed?'cheer':'oops'}/>}<span>{edited&&outcome?'Previous run · ':''}{status}</span>{part===1&&passed&&!busy&&<Button variant="primary" onClick={()=>changePart(2)}>Fit the damper →</Button>}</div>
+  <div className={`run-console ${passed?'console-success':''}`} role="status" aria-live="polite">{!busy&&(outcome||audit)&&<ElfBuddy mood={passed?'cheer':'oops'}/>}<span>{edited&&outcome?'Previous run · ':''}{status}</span>{signedIn&&part===1&&passed&&!busy&&<Button variant="primary" onClick={()=>changePart(2)}>Fit the damper →</Button>}</div>
   {audit&&<div className="audit-results" aria-label="Five-load results">{audit.results.map((r,i)=><Button key={i} variant="tab" selected={shownLoad===i+1} onClick={()=>showRun(r,i)}>Load {i+1} · {r.passed?`${r.score} pts`:'retry'}</Button>)}<strong>Worst {audit.worst} pts</strong></div>}
   {outcome&&<details className="score-breakdown"><summary>{edited?'Previous run · ':''}{part===2?`Load ${shownLoad} · `:''}{outcome.score} pts · {outcome.hits} stop {outcome.hits===1?'hit':'hits'} · Score breakdown</summary><dl><div><dt>Settling</dt><dd>{outcome.settled.map(t=>t>=3?'miss':t.toFixed(2)+'s').join(' / ')}</dd></div><div><dt>Effort</dt><dd>{outcome.effort.toFixed(1)} N²m²s</dd></div><div><dt>Chatter</dt><dd>{outcome.chatter.toFixed(1)} N·m</dd></div><div><dt>Intern Bot</dt><dd>{intern.score} pts · {intern.passed?'pass':'fail'}</dd></div></dl><p>1000 − 90 × settling seconds − 3 × effort − 0.12 × chatter − 100 × hits. Part 2 records the worst of five passing loads.</p></details>}
  </main>
